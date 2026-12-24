@@ -2,7 +2,7 @@
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {randomBytes} from 'node:crypto';
-import {mkdir,writeFile} from 'node:fs/promises';
+import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {unlockTestPage} from './browser-test-account.mjs';
 
@@ -180,6 +180,21 @@ async function verify(width,height,locale,mobile){
       rows:[{ts_code:'518880.SH',trade_date:'20250103',close:4},{ts_code:'518880.SH',trade_date:'20250102',close:5}]};
     await $('#gq-import input').setInputFiles({name:'fund.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(daily))});
     await page.waitForFunction(()=>document.querySelector('#gq-local')?.textContent.includes('518880.SH'));
+    // These synthetic prices remain local to the importer.
+    const stamp=Date.parse('2026-01-06T10:14:00+08:00')/1000;
+    const signal={version:1,source:'event',publishedAt:stamp+29,closed:true,symbol:'SH518880',interval:'1m',
+      bars:Array.from({length:20},(_,i)=>({time:stamp+(i-5)*60,close:10+(i%3)*.05,volume:100+i}))};
+    await $('#gq-import input').setInputFiles({name:'event.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(signal))});
+    await $('.gq-event-grid').waitFor();
+    assert.equal(await page.locator('.gq-event-grid>div').count(),3);
+    assert.equal(await $('.gq-event-grid').getAttribute('data-cn-market'),'true');
+    if(locale.startsWith('en'))assert.equal(await $('.gq-event-grid span').innerText(),'1 bar');
+    await $('#gq-local button').scrollIntoViewIfNeeded();await view('event-json');
+    const [download]=await Promise.all([page.waitForEvent('download'),click('#gq-local button')]);
+    const data=JSON.parse(await readFile(await download.path(),'utf8'));
+    assert.equal(data.publishedAt,signal.publishedAt);
+    assert.deepEqual(data.windows.map(r=>r.available),[true,true,true]);
+    assert(!data.bars);await download.delete();
     await click('#gq-defaults');
     await tab('orders');
     assert.equal(await $('#gq-place [name=limit]').inputValue(),'');

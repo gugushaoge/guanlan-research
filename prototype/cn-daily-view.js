@@ -3,6 +3,7 @@ import {action,field,grid,hint,line,link,node,subtitle} from './cn-research-view
 import {dailySpec,loadDaily,compareClose} from './cn-daily.js';
 import {dailyPlot} from './cn-daily-plot.js';
 import {loadRecording} from './cn-example.js';
+import {matchRecording} from './cn-recording.js';
 import {checkedBasket} from './cn-source-study.js';
 import {readMorning,tvSymbol} from './cn-market-lens.js';
 import {loadPublic} from './cn-wire.js';
@@ -179,12 +180,22 @@ export async function showDaily(get,t,a,signal,{book,colors,back,retry,scenario,
  }
  const plot=dailyPlot(canvas,series,a,colors,t,signal,select,initial);
  if(toEvent&&a.symbol==='1.518880'){
-  void loadRecording(signal).then(({asset,s,item,event})=>{
-   if(signal.aborted||asset.symbol!==a.symbol||asset.id!==a.id||s.day!==dayOf(item.time)||!bars.some(b=>b.day===s.day))return;
-   const open=()=>toEvent(s.day);
+  void loadRecording(signal).then(record=>{
+   if(signal.aborted||!actions.isConnected)return;
+   const {s,item,event}=record,match=matchRecording(a,bars,record);
+   if(match.reason==='IDENTITY')return;
+   const open=()=>toEvent(chosen?.day||s.day,record);
+   if(match.reason){
+    const message=match.reason==='DAY'?t('日线未覆盖该日','Date missing from daily bars'):
+      t('收盘不同','Closes differ')+' · SparkData '+px(match.close);
+    const note=hint(s.day+' · '+message+t(' · 东方财富 ',' · Eastmoney ')+px(match.wire)+t('。未标记。',' · No marker.'));
+    note.id='cn-event-mismatch';
+    actions.after(line(action(t('独立回放快讯','Open separate replay'),open,'cn-secondary','separate-event'),note));
+    return;
+   }
    const eventButton=action(t('快讯回放','Replay news')+' · '+cnTime(item.time).slice(5).replace('T',' '),open,'cn-secondary','daily-event');
    eventButton.title=item.title;
-   const news=line(eventButton,hint(t('同期变化，不能据此归因','Coincidence does not establish cause')));
+   const news=line(eventButton,hint(t('两源收盘相符 · 同期变化，不能据此归因','Closes agree · Timing alone does not establish cause')));
    news.classList.add('cn-daily-event');
    const note=hint(item.title+' · '+event.results.filter(r=>r.available).map(r=>r.size+t(' 根 ',' bars ')+percent(r.change)).join('  /  '));
    note.classList.add('cn-daily-event-text');actions.after(news,note);

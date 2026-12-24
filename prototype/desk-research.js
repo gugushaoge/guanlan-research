@@ -1,7 +1,9 @@
 import {accountStorage} from './account-storage.js';
-import {t,html,button,dateTime,glyph} from './desk-ui.js';
+import {t,html,button,dateTime,glyph,download} from './desk-ui.js';
 import {study,parameters,defaults} from './desk-study.js';
 import {runQuant} from './desk-quant.js';
+import {loadRecording} from './cn-example.js';
+import {eventInput} from './cn-recording.js';
 
 export const number=(x,digits=4)=>Number.isFinite(x)?x.toLocaleString('en-US',{maximumFractionDigits:digits}):'—';
 export const pct=x=>Number.isFinite(x)?(x>0?'+':'')+x.toFixed(2)+'%':'—';
@@ -178,8 +180,12 @@ export function strategyView(body,c,ctx){
     <button type="button" id="gq-defaults">${t('重置','Reset')}</button></div>
     <small id="gq-rule-error" role="status"></small>
   </form><div id="gq-study"></div>
+  ${document.getElementById('cn-case-main')?.hidden===false&&document.getElementById('cn-desk')?.open?
+    `<button type="button" id="gq-recorded">${t('复算 518880 历史快讯','Review a saved 518880 news event')}</button>
+    <div id="gq-recorded-result" role="status"></div>`:''}
   <details id="gq-import"><summary>${t('量化接口 · JSON 与 Tushare','Quant interface · JSON and Tushare')}</summary>
     <p>${t('仅在本机读取已收柱 JSON，支持 Tushare 股票、基金和指数日线文件。无需密钥，结果与图表分开。','Closed-bar JSON and Tushare daily files. No token needed. Results stay separate from chart quotes.')}</p>
+    <small>${t('也可导入快讯回放导出的事件窗口。','You can also load a window exported from a news replay.')}</small>
     <button type="button" id="gq-sample">${t('下载格式示例','Download example')}</button>
     <input type="file" accept="application/json,.json" aria-label="${t('导入已收柱','Load closed bars')}">
     <div id="gq-local" role="status"></div></details>`;
@@ -215,7 +221,7 @@ export function strategyView(body,c,ctx){
     host.innerHTML=`<p>${detail}</p>
       <small id="gq-span" data-count="${bars.length}">${html(c.snapshot.source.id==='sparkdata'?'SparkData':c.snapshot.source.id)} · ${bars.length} ${t('根已收柱','completed bars')} · UTC+8<br>${dateTime(bars[0].time)} → ${dateTime(bars.at(-1).time)}</small>
       ${lineChart(values,a,b,events)}<div class="gq-lines"><small>${t('图示最近','Plot shows last')} ${Math.min(100,bars.length)} · </small>${lines}</div>
-      <h4>${t('触发后','Mean change after')} ${p.horizon} ${t('根的平均涨跌','bars')}</h4>
+      <h4>${t('触发后','Mean change after')} ${p.horizon} ${t('根的平均涨跌',p.horizon===1?'bar':'bars')}</h4>
       <div class="gq-pair gq-stats">${groups.map(groupCard).join('')}</div>
       <small>${t('只统计已走完的窗口，可重叠。按原价格方向，未计费用。少于 5 次标注样本少。','Completed windows can overlap. Raw price moves before costs. Below 5 is flagged.')}</small>
       <h4>${t('最近触发','Last events')} · ${events.length}</h4>
@@ -263,6 +269,32 @@ export function strategyView(body,c,ctx){
   body.querySelector('#gq-defaults').onclick=()=>{p=defaults;kind.value=p.kind;fields();calculate(true);};
   body.querySelector('#gq-sample').onclick=()=>download({version:1,symbol:'EXAMPLE',closed:true,interval:'1d',
     parameters:p,bars:Array.from({length:40},(_,i)=>({time:1700000000+i*86400,close:10+i%7}))});
+  function eventSummary(output,r){
+    output.innerHTML=`<p>${t('本机事件','Local event')} · ${html(r.symbol)} · ${dateTime(r.publishedAt)}:${String(r.publishedAt%60).padStart(2,'0')} UTC+8</p>
+      <b>${t('前一分钟收盘','Previous close')} · ${number(r.base)}</b>
+      <div class="gq-event-grid" data-cn-market="true">${r.windows.map(w=>`<div><span>${w.size} ${t('根',w.size===1?'bar':'bars')}</span>
+        <b class="${sign(w.change)}">${w.available?pct(w.change):'—'}</b>
+        <small>${Number.isFinite(w.volumeRatio)?number(w.volumeRatio,2)+'×':'—'}</small></div>`).join('')}</div>
+      <small>${t('含发布分钟。均量与前 5 根相比。缺数留空，时间相近不代表因果。','Includes release minute. Volume vs prior five. Gaps stay blank. Timing alone cannot establish cause.')}</small>
+      <button>${t('导出事件统计','Export event study')}</button>`;
+    output.querySelector('button').onclick=()=>download(r,'guanlan-event-results.json');
+  }
+  const replay=body.querySelector('#gq-recorded'),controller=new AbortController();
+  if(replay)replay.onclick=async()=>{
+    const output=body.querySelector('#gq-recorded-result');
+    replay.disabled=true;
+    output.textContent=t('读取本机历史样本…','Reading local history…');
+    try{
+      const data=await loadRecording(controller.signal);
+      if(controller.signal.aborted||!output.isConnected)return;
+      eventSummary(output,runQuant(eventInput(data)));
+      const source=document.createElement('small');
+      source.textContent=t('东方财富 · 独立历史案例，不影响当前图表。','Eastmoney · Separate replay. No change to the current chart.');
+      output.prepend(source);
+      output.scrollIntoView({block:'nearest'});
+    }catch{if(!controller.signal.aborted)output.textContent=t('快讯存档待核。','Recording unavailable.');}
+    finally{replay.disabled=false;}
+  };
   body.querySelector('[type=file]').onchange=async e=>{
     const file=e.target.files[0],output=body.querySelector('#gq-local');
     if(!file)return;
@@ -272,8 +304,11 @@ export function strategyView(body,c,ctx){
       const request=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer()));
       const r=runQuant(request);
       if(!output.isConnected||e.target.files[0]!==file)return;
+      if(r.source==='tushare-file'||r.source==='local-event')output.dataset.cnMarket='true';
+      else delete output.dataset.cnMarket;
+      if(r.source==='local-event')return eventSummary(output,r);
       output.innerHTML=`<p>${t('仅本地','Local only')} · ${html(r.symbol)} · ${r.api?'Tushare '+r.api+' · ':''}${r.interval} · ${dateTime(r.through)}</p><b>${kinds[r.parameters.kind]} · ${r.count} ${t('根','bars')}</b>
-        <p>${r.required?`${t('最少','Minimum')} ${r.required}`:`${r.events.length} ${t('次触发','triggers')} · +${r.parameters.horizon} ${t('根','bars')}`}</p>
+        <p>${r.required?`${t('最少','Minimum')} ${r.required}`:`${r.events.length} ${t('次触发',r.events.length===1?'trigger':'triggers')} · +${r.parameters.horizon} ${t('根',r.parameters.horizon===1?'bar':'bars')}`}</p>
         ${r.groups.length?`<div class="gq-pair gq-stats">${r.groups.map(groupCard).join('')}</div>
         <small>${t('平均涨跌未计费用。窗口可重叠，少于 5 次标注样本少。','Mean change before costs. Windows can overlap. Below 5 is flagged.')}</small>`:''}
         <button>${t('导出本地结果','Export local results')}</button>`;
@@ -281,10 +316,5 @@ export function strategyView(body,c,ctx){
     }catch(error){output.textContent=hint(error);}
   };
   fields();render();
-  return unmark;
-}
-function download(data){
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
-  a.download='guanlan-study.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  return ()=>{controller.abort();unmark();};
 }

@@ -2,7 +2,7 @@
 
 > [个人实验版 1.0.2-lab.6](docs/LAB.md) · 基于作者 v1.0.1。以下下载与移动端安装说明属于上游原版。
 
-[多页图表、筛选器和量化接口](docs/WORKBENCH.md) · [行情、安装和验证](docs/LAB.md)
+[多页图表、筛选器和量化接口](docs/WORKBENCH.md) · [行情、安装和验证](docs/LAB.md) · [合成事件样本与校验](tests/desk-recording.test.mjs)
 
 ## 使用这个分支
 

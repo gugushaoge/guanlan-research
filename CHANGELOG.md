@@ -6,6 +6,8 @@
 * 新增浏览器式页面、分组、固定与恢复。新页独立保存指标，可自选常用工具和面板位置。
 * Screen daily closes, save filters, and link a result to its chart with the same observation dates. Inspect average crosses, RSI re-entry and breakouts. Import local JSON and Tushare daily files.
 * 已收日线支持组合筛选、保存条件、按原时段联动图表。可复盘均线交叉、RSI 回穿和区间突破，支持本地 JSON 与 Tushare 日线文件。
+* Validate the desktop news replay against the same ETF closing tick. Export a 1, 5 and 15 minute study for the local JSON interface.
+* 桌面事件回放与日线按 ETF 报价精度核对。支持导出快讯窗口，并在本机量化接口复算 1、5、15 分钟变化。
 * Add an optional read-only desktop daily pack, manual paper orders and a portfolio grouped by currency. Keep all three separate from live alerts.
 * 桌面版可选只读日线包。模拟单手动确认，组合按币种分列。归档与模拟数据独立于实时提醒。
 

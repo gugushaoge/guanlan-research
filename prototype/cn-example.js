@@ -1,21 +1,12 @@
-import {cnTime,percent,price,shareFor,snapshot,slot} from './cn-market.js';
-import {minuteWindow} from './cn-tools.js';
-import {publicSources,publicBrief,cleanEvent,eventStudy} from './cn-events.js';
+import {cnTime,percent,price,slot} from './cn-market.js';
+import {readExample,eventInput} from './cn-recording.js';
+export {readExample} from './cn-recording.js';
+import {publicSources,publicBrief} from './cn-events.js';
+import {download} from './desk-ui.js';
 import {coordinate,drawGuide} from './cn-crosshair.js';
 import {plot} from './cn-plot.js';
 import {action,hint,link,node,subtitle,line,grid,field} from './cn-research-view.js';
 
-export function readExample(data,now=Date.now()/1000){
- const asset=shareFor(data?.symbol),at=data?.minutes?.fetchedAt;
- if(!asset||asset.symbol!==data.symbol||!Number.isSafeInteger(at)||at>now||!Number.isSafeInteger(data?.daily?.fetchedAt)||
-    data.daily.fetchedAt>now||
-    Math.abs(data.daily.fetchedAt-at)>600)throw Error('ARCHIVE');
- const s=snapshot(asset,data.daily,at),win=minuteWindow(s,data.minutes,at);
- const item=cleanEvent(data.article,at),event=eventStudy(item,win);
- if(!s.closed||!event||!event.results.every(r=>r.available)||win.completed.length!==240||
-    item?.symbol&&item.symbol!==asset.symbol)throw Error('EVIDENCE');
- return {asset,s,win,item,event};
-}
 // Optional, read-only companion supplied by an authorized local host.
 // A recorded session cannot change the active symbol or register a live event.
 export async function loadRecording(signal){
@@ -24,13 +15,16 @@ export async function loadRecording(signal){
  const data=await response.json();
  return {data,...readExample(data)};
 }
-export async function showExample(get,t,signal,colors,goBack,fromDaily=false){
+export async function showExample(get,t,signal,colors,goBack,recording=null){
+ const fromDaily=!!recording;
  const body=get('study-body');
  const slotBox=node('div','cn-example');
  body.replaceChildren(line(action(fromDaily?t('‹ 返回历史日线','‹ Back to daily history'):t('‹ 返回资讯','‹ Back to news'),goBack)),slotBox);
  slotBox.append(hint(t('正在读取本机留存的样本…','Loading a local recording…')));
  try{
-  const {data,asset,s,win,item,event}=await loadRecording(signal);
+  // Reuse the exact recording behind the marker even if a new file arrived.
+  const sample=recording||await loadRecording(signal);
+  const {data,asset,s,win,item,event}=sample;
   if(signal.aborted||!slotBox.isConnected)return;
   get('study-name').textContent=t(asset.name,asset.en);
   get('study-code').textContent=t('历史案例 · ','Recorded · ')+asset.code+' · '+s.day;
@@ -55,6 +49,8 @@ export async function showExample(get,t,signal,colors,goBack,fromDaily=false){
      brief.hidden=!brief.hidden;
      if(!brief.hidden){brief.focus();brief.select();brief.scrollIntoView({block:'nearest'});}
    },'cn-secondary','show-example')),brief,hint(t('东方财富 · 分时数据留存于 ','Eastmoney · Recorded ')+cnTime(data.minutes.fetchedAt).replace('T',' ')+' UTC+8'));
+  slotBox.append(line(action(t('导出事件窗口 JSON','Export event window'),()=>download(eventInput(sample),'guanlan-event.json'),'cn-secondary','export-event')),
+    hint(t('只含代码、发布时间与最多 20 根分钟柱。可在「算法 → 量化接口」复算。','Symbol, publication time and up to 20 minutes. Recheck in Rules → Quant interface.')));
   recordedPlot({chart,asset,win,event,s,t,colors,signal,navigate});
  }catch{if(!signal.aborted)slotBox.replaceChildren(hint(t('留存样本不可核实。','Recorded example unavailable.')));}
 }

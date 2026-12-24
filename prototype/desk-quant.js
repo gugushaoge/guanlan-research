@@ -1,4 +1,5 @@
 import {average,rsi,sample,parameters,study} from './desk-study.js';
+import {eventQuant} from './cn-recording.js';
 
 // A caller supplies a saved, single-instrument daily file. No token is required.
 // Both the list-of-records and API fields/items shapes are accepted.
@@ -31,6 +32,7 @@ function tushareFile(request){
 
 // Versioned local interface. No URLs, executable rules or personal account data.
 export function runQuant(request,now=Math.floor(Date.now()/1000)){
+  if(request?.source==='event')return eventQuant(request,now);
   const imported=request?.source==='tushare';
   if(imported)request=tushareFile(request);
   else if(request?.source&&request.source!=='local')throw Error('SOURCE');

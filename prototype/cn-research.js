@@ -332,7 +332,7 @@ export function mountResearch(get,t,icon,options){
     nav.replaceChildren(grid(field(t('单位净值 ','NAV ')+data.day,data.value.toFixed(4)),field(t('同日收盘折溢价','Close vs NAV'),percent(spread),spread)));
    }catch{if(job===req)nav.replaceChildren(hint(t('净值未核实，请查基金公司。','NAV unavailable. Check the manager.')));}
  }
- function open(key,arg,mode='reference',date){
+ function open(key,arg,mode='reference',date,recording){
    if(destroyed||!dialog.open)return;
    if(modal.open&&body.querySelector('form')?.isDirty?.()){
     report(t('本页有未保存修改。请先保存，或关闭面板放弃。','Save your edits or close the panel to discard them.'));return;
@@ -361,8 +361,8 @@ export function mountResearch(get,t,icon,options){
    }else if(key==='example'){
     get('study-tabs').hidden=true;
     job=new AbortController();
-    const fromDaily=mode==='from-daily'&&!!arg;
-    void showExample(get,t,job.signal,state().colors,()=>fromDaily?open('daily',arg,'from-event',date):open('news'),fromDaily);
+    const fromDaily=mode==='from-daily'&&!!arg&&!!recording;
+    void showExample(get,t,job.signal,state().colors,()=>fromDaily?open('daily',arg,'from-event',date):open('news'),fromDaily?recording:null);
    }else if(key==='archive'){
     job=new AbortController();
     void showMorning(get,t,job.signal,ref=>open('reference',ref),arg||asset);
@@ -372,7 +372,7 @@ export function mountResearch(get,t,icon,options){
     modal.classList.add('cn-daily-open','cn-reference-open');
     void showDaily(get,t,focus,job.signal,{book,colors:state().colors,other:asset.symbol!==focus.symbol,
       initial:mode==='from-event'?date:null,
-      toEvent:get('last').dataset.example==='true'?day=>open('example',focus,'from-daily',day):null,
+      toEvent:get('last').dataset.example==='true'?(day,record)=>open('example',focus,'from-daily',day,record):null,
       back:()=>open('reference',focus,'matrix'),retry:()=>open('daily',focus),
       scenario:bar=>open('local',focus,'from-close',bar)});
    }else if(key==='reference'){

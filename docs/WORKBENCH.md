@@ -100,6 +100,35 @@ Choose **Daily archive** in **Screen**. Older bars require explicit historical r
 
 「筛选 → 本机盘后」会显示截止日。旧档需要勾选历史回看。末日无收盘、缺口未核实或返回了备用数据时，保留查看入口，暂停相应量化筛选。历史价格不触发实时提醒。
 
+## A news event on the chart · 快讯与 K 线
+
+In **A shares → Rules**, choose **Review a saved 518880 news event**. The optional event file is separate from charts and orders. For the chart path, open **Screen → Daily archive**, select 518880, then open its daily bars and choose the news marker. The daily chart only adds it when the instrument, Beijing trading day and unadjusted ETF closing tick agree. If the price differs or the date is missing, the replay opens separately. Return to go back to the selected day.
+
+从「A 股 → 算法」选择「复算 518880 历史快讯」。也可从「筛选 → 本机盘后」找到 518880，依次点「算一算 → 查看盘后日线 → 快讯回放」。标记要求品种、北京时间交易日及精确到厘的不复权收盘价一致。缺日或价差会显示原因，可单独回放。返回时保留选中的交易日。
+
+**Export event window** produces a file for **Rules → Quant interface** or `node scripts/quant.mjs < guanlan-event.json`. The following synthetic example has only the first minute available.
+
+「导出事件窗口 JSON」保留发布时间及最多 20 根分钟柱，可在「算法 → 量化接口」或上面的命令中复算。下例为合成数据，只有第 1 根有结果。
+
+```json
+{
+  "version": 1, "source": "event", "symbol": "SH518880", "interval": "1m",
+  "publishedAt": 1767665669, "closed": true,
+  "bars": [
+    {"time": 1767665580, "close": 10},
+    {"time": 1767665640, "close": 10.05}
+  ]
+}
+```
+
+Time is in Unix seconds. The baseline is the previous minute’s close. The release minute counts as bar 1, including any activity before publication within that minute. Measure 1, 5 and 15 consecutive minutes. Each volume multiple compares the window mean to the prior five minutes. Gaps and lunch interrupt the window. No fill, attribution or high-frequency execution is implied.
+
+时间为 Unix 秒，按北京时间解释。以发布前一分钟收盘为基准，发布所在分钟计作第 1 根，包含当分钟发布前的交易。观察连续 1、5、15 根，分别将窗口均量与之前 5 分钟均量相比。缺分钟或午休会中断窗口。结果只描述先后关系，不能推断因果，也不代表高频成交。
+
+The desktop can read an authorized `data/research-event-v1.json`. Use `{"version":1,"record":…}` with one Eastmoney 518880 recording. See the [synthetic test](../tests/desk-recording.test.mjs) for the two daily bars, 240 completed minutes, source timestamps and article fields. A valid file is visible to all unlocked local accounts on this installation. No data is bundled. Missing or invalid recordings hide the entry. A structurally valid file does not prove its provenance.
+
+可选的桌面文件只允许一份东方财富 518880 记录，要求两根日线、完整 240 根分钟柱、源时间和可核对的快讯字段。结构见上面的合成测试。本安装下已解锁的账号共用该文件，只放有权共享的公开行情。安装包不含样本，缺文件或校验失败时隐藏入口。格式校验不能证明来源真实性。
+
 ## Paper journal · 模拟记录
 
 Record a limit, quantity and side in **Paper orders**. Confirm a full fill manually with its price and fee, or cancel the pending entry. **Portfolio** shows the average cost including fees, realized changes and optional P/L at a manually entered reference. Open sells reserve units. Each currency has its own totals. Local A-share holdings require a separate reveal and stay out of paper totals.

@@ -215,3 +215,8 @@ body.tv-mobile:is([data-mobile-tab=chart],[data-mobile-tab=watchlist]) .gp-mobil
   #gq-desk :is(input:not([type=checkbox]),select){min-height:39px;font-size:16px}
 }
 @media(max-width:360px){#gq-desk .gq-tabs button{padding-inline:3px;font-size:11.5px}.gq-body{padding:10px}.gq-body .gq-fields{gap:4px}}
+
+.gq-event-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:8px 0}
+.gq-event-grid>div{display:grid;gap:3px;padding:8px 5px;text-align:center;background:var(--panel);border-radius:8px;overflow-wrap:anywhere}
+.gq-event-grid>div:has(.positive){background:color-mix(in srgb,var(--g-up) 9%,var(--surface))}
+.gq-event-grid>div:has(.negative){background:color-mix(in srgb,var(--g-down) 9%,var(--surface))}

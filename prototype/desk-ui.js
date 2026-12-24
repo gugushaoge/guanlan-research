@@ -37,3 +37,9 @@ export const label=type=>({
 export const button=(attrs,icon,title,text='')=>`<button type="button" ${attrs} aria-label="${html(title)}" title="${html(title)}">${glyph(icon)}${text?`<span>${html(text)}</span>`:''}</button>`;
 export const tools=['indicators','screener','strategy','orders','portfolio'];
 export const toolButton=(type,text=false)=>button(`data-desk-tool="${type}" aria-pressed="false"`,type,label(type),text?label(type):'');
+
+export function download(data,name='guanlan-study.json'){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
