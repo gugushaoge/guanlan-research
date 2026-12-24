@@ -623,7 +623,33 @@ export function mountChinaDesk(dialog,{priorities,setLevel,fetchBars,toggleTheme
    if(e.key==='/'){e.preventDefault();panel(true);tab='index';renderEvents();get('search').focus();}
  });
  dialog.addEventListener('close',()=>{if(suspended||dialog.open)return;standby.clear();research.stop();analysis.stop();replay.close();get('display').close();review.close();plan.close();plotted=null;opening=null;run++;chartRun++;checkedAt=0;busy=false;get('reload').disabled=false;});
- return {open,refresh,destroy(){
+ // Local UI accessors. Only chart data enters studies. Private rows are
+ // requested separately and only when the user reveals the holdings view.
+ function instrument(a){return {...a,name:name(a),currency:'CNY'};}
+ function daily(a){
+   const s=snaps.get(a.id);
+   if(!s?.verified)return null;
+   return {assetId:a.id,timeframe:'1d',source:{id:'eastmoney',symbol:a.symbol,priceBasis:{verified:true}},
+     bars:s.bars,stale:failures.has(a.id),closed:s.closed&&s.valid};
+ }
+ return {open,refresh,
+   active(){
+     const s=current(),available=plotted?.s===s&&plotted?.frame===tf&&s?.valid&&!failures.has(asset.id);
+     return {asset:instrument(asset),tf,source:'eastmoney',snapshot:available?{
+       assetId:asset.id,timeframe:tf,source:{id:'eastmoney',symbol:asset.symbol,priceBasis:{verified:true}},bars,
+       closed:tf==='1d'&&s.closed}:null};
+   },
+   universe:()=>items.map(instrument),daily,checkArchive:review.checkLast,holdings:()=>research.holdings(),
+   inspect(a,section,mode){
+     const next=items.find(item=>item.id===a.id)||shareFor(a.symbol);
+     if(!next||next.id!==a.id)return;
+     if(!items.some(item=>item.id===a.id)){items.push(next);rebuild();}
+     if(!dialog.open)open(next.id);else if(asset.id!==next.id)choose(next);
+     // Only source and history views take an instrument. Alerts accept a cursor price.
+     if(section==='reference'||section==='daily'||section==='archive')research.open(section,next,mode);
+     else if(section)research.open(section);
+   },
+   destroy(){
    suspended=true;run++;chartRun++;observer.disconnect();themeWatcher.disconnect();deskBreakpoint.removeEventListener('change',adjustDesk);clearTimeout(toastId);
    cancelAnimationFrame(drawId);standby.clear();research.destroy();analysis.stop();replay.destroy();get('display').close();plan.destroy();review.destroy();dialog.close();dialog.replaceChildren();snaps.clear();
  }};

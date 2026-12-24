@@ -1,6 +1,8 @@
 # Guanlan / 观澜 Lab
 
-> [Personal preview 1.0.2-lab.5](docs/LAB.md) builds on upstream v1.0.1. Downloads and mobile installation instructions below refer to upstream releases.
+> [Personal preview 1.0.2-lab.6](docs/LAB.md) builds on upstream v1.0.1. Downloads and mobile installation instructions below refer to upstream releases.
+
+[Workspaces, screeners and the quant interface](docs/WORKBENCH.md) · [Market data, installation and checks](docs/LAB.md)
 
 ## Run this branch
 

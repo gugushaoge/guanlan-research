@@ -126,7 +126,7 @@ export function mountResearch(get,t,icon,options){
       labelInput({id:'lower',label:t('达到下限 ≤','At or below ≤'),value:record.lower,tip}));
     form.append(controls);
     const level=manual?null:target??guide.value();
-    if(level){
+    if(Number.isFinite(level)&&level>0){
       const up=s?.last?.close!=null&&level>=s.last.close;
       const assign=side=>{form.querySelector('#cn-'+side).value=level.toFixed(precision(asset));};
       form.append(line(hint(t('十字线 ','Cursor ')+price(level,asset)),action(t('用作上限','Use as high'),()=>assign('upper')),action(t('用作下限','Use as low'),()=>assign('lower'))));
@@ -409,6 +409,7 @@ export function mountResearch(get,t,icon,options){
  for(const btn of dialog.querySelectorAll('[data-study]'))btn.onclick=()=>open(btn.dataset.study);
  get('measure').addEventListener('click',()=>{guide.reset();draw();});
  return {
+  holdings:()=>book.active()?book.entries().filter(([,r])=>r.cost).map(([symbol,r])=>({symbol,cost:r.cost,quantity:r.quantity})):null,
   guide,check,reset,open,blocked:()=>modal.open,armed:a=>{const r=book.get(a);return !!(r?.upper||r?.lower);},
   ready(s,tf,reply){
    if(tf==='1m')try{win=minuteWindow(s,reply);}catch{win=null;}

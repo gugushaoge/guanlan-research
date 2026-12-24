@@ -1,4 +1,7 @@
 import {lab} from './lab-release.js';
+import {mountPages,stashPage,activatePage,pageIndicatorKey} from './desk-pages.js';
+import {mountWorkbench} from './desk-workbench.js';
+import {t as pageText} from './desk-ui.js';
 import {mountMarkets} from './market-sections.js';
 import {mainlandAsset} from './cn-market.js';
 import {mountChinaDesk} from './cn-desk.js';
@@ -127,6 +130,7 @@ try {
     }
   }
 }catch{}
+let pages=null,workbench=null;
 let chartInstances=[],focusIndex=null,workspaceLayout=null,autoSaveTimer;
 let aiResearch=null;
 const themeController=new ThemeController({onChange:()=>{chartInstances.forEach(chart=>chart.applyTheme());}});
@@ -263,6 +267,7 @@ function queueIndicatorPublish(key,natives){
 }
 // Called with a chart's current ledger: publish real changes, never the untouched boot state.
 function noteLocalIndicators(key,ledger){
+  if(key.startsWith('device-page/'))return;
   if(!personalSync||!readIndicatorSync()||applyingShared||workspaceStopping)return;
   const natives=syncableIndicators(ledger),fp=indicatorFingerprint(natives),seen=indicatorSyncSeen.get(key);
   if(fp===seen)return;
@@ -275,7 +280,7 @@ function applySyncedIndicatorStates(){
   const keys=[];state.indicatorStates ||= {};
   for(const e of personalSync.entities.values()){
     if(e.kind!=='indicators'||e.deleted||!Array.isArray(e.value?.natives)||indicatorAppliedRev.get(e.id)===e.rev)continue;
-    const key=indicatorKeyFromId(e.id);if(!key)continue;
+    const key=indicatorKeyFromId(e.id);if(!key||key.startsWith('device-page/'))continue;
     indicatorAppliedRev.set(e.id,e.rev);
     const fp=indicatorFingerprint(e.value.natives);indicatorSyncSeen.set(key,fp);
     if(indicatorFingerprint(syncableIndicators(state.indicatorStates[key]))===fp)continue;
@@ -854,13 +859,18 @@ const timeframePicker=mountTimeframePicker($('#timeframe-button'),{onSelect:asyn
 }});
 function updateControls(clearRange=false){
   const c=activeConfig();renderSourceChoices(c);$('#active-source').value=c.source||'auto';$('#active-symbol').textContent=assetById(c.assetId).symbol;
+  const region=mainlandAsset(assetById(c.assetId))?'cn':'world';
+  for(const b of $$('[data-region-switch]')){
+    if(b.dataset.regionSwitch===region)b.setAttribute('aria-current','page');
+    else b.removeAttribute('aria-current');
+  }
   const supported=supportedTimeframes(c);
   timeframePicker.update(c.timeframe,supported);
   $('#indicator-toggle').classList.toggle('active',!!c.showMA);$('#indicator-toggle').setAttribute('aria-pressed',String(!!c.showMA));
   $('#layout-label').textContent=({0:'空白',1:'单图',2:'双图',3:'三图',4:'四图'}[visibleIndices().length]);
   const addChartButton=$('[data-add-chart]');if(addChartButton)addChartButton.disabled=state.layout>=4;
-  const customNav=$('#custom-workspaces');if(customNav)customNav.innerHTML=(state.customWorkspaces||[]).map(w=>`<button class="workspace-nav ${state.workspace==='global'&&state.customWorkspace===w.id?'selected':''}" data-custom-workspace="${escapeHTML(w.id)}" title="${escapeHTML(w.name)}"><i class="workspace-dot"></i><span>${escapeHTML(w.name)}</span></button>`).join('');
-  const customTabs=$('#custom-workspace-tabs');if(customTabs)customTabs.innerHTML=(state.customWorkspaces||[]).map(w=>{const on=state.workspace==='global'&&state.customWorkspace===w.id;return `<button role="tab" aria-selected="${on}" class="workspace-tab ${on?'active':''}" data-custom-workspace="${escapeHTML(w.id)}">${icon('grid')}${escapeHTML(w.name)}</button>`;}).join('');
+  const customNav=$('#custom-workspaces');if(customNav)customNav.innerHTML=(state.customWorkspaces||[]).filter(w=>!w.closed).map(w=>`<button class="workspace-nav ${state.workspace==='global'&&state.customWorkspace===w.id?'selected':''}" data-custom-workspace="${escapeHTML(w.id)}" title="${escapeHTML(w.name)}"><i class="workspace-dot"></i><span>${escapeHTML(w.name)}</span></button>`).join('');
+  pages?.render();workbench?.refresh();
   $('#sync-toggle').classList.toggle('active',state.sync);$('#sync-toggle').setAttribute('aria-pressed',String(state.sync));
   const assets=visibleAssets();$('#ai-context-label').textContent=`基于当前 ${assets.length} 个市场 · ${tfLabel(c.timeframe)}`;
   $$('[data-workspace]').forEach(b=>{const active=b.dataset.workspace===state.workspace&&!(b.dataset.workspace==='global'&&state.customWorkspace);b.classList.toggle('active',active&&b.classList.contains('workspace-tab'));b.classList.toggle('selected',active&&b.classList.contains('workspace-nav'));if(b.getAttribute('role')==='tab')b.setAttribute('aria-selected',String(active));});
@@ -987,6 +997,7 @@ function updateSourceLine(card,r){
   }else delete detail.dataset.state;
 }
 function updateCardFeed(index,c){
+  if(index===state.active)workbench?.quoteChanged();
   if(barReplay?.isReplaying?.(index))return;
   const card=$(`[data-chart-index="${index}"]`);if(!card)return;
   const r=getSnapshot(c.assetId,c.timeframe,c.source||'auto'),a=assetById(c.assetId),quote=r?.quote;
@@ -998,7 +1009,12 @@ function updateCardFeed(index,c){
   updateSourceLine(card,r);
   renderChartExtBadge(card,index,a,quote?.extended??a?.extendedQuote??null);
   updateComparisonStatus(index,c);
-  const msg=$('.chart-feed-message',card);msg.hidden=Boolean(r?.bars?.length);if(!msg.hidden)msg.innerHTML=r?.error?`${escapeHTML(r.error)}<button data-retry-feed="${index}">重试</button>`:'加载真实行情…';
+  const msg=$('.chart-feed-message',card);
+  msg.hidden=Boolean(r?.bars?.length);
+  if(!msg.hidden){
+    const fallback=mainlandAsset(a)?`<button data-cn-fallback="${index}">${pageText('其他来源对照','Compare other feeds')}</button>`:'';
+    msg.innerHTML=r?.error?`${escapeHTML(r.error)}<div class="gq-retry"><button data-retry-feed="${index}">重试</button>${fallback}</div>`:'加载真实行情…';
+  }
   if(!chartHoverTime.has(index))updateChartOHLCV(index,null);
   if(index===state.active)renderWatchDetail();
 }
@@ -1227,7 +1243,7 @@ function renderCharts(onlyIndex=null){
     const c=configs()[index],key=drawingKey(index),workspaceName=state.workspace;
     const scope=drawingScope(c.assetId,c.timeframe,`${c.source||'auto'}${chartBasis(c)?'|'+chartBasis(c):''}`);
     if(personalSync)state.drawings[key]=personalSync.drawings(scope);
-    const indicatorKey=`${c.assetId}:${c.source||'auto'}`;
+    const indicatorKey=pageIndicatorKey(state,index,`${c.assetId}:${c.source||'auto'}`);
     state.indicatorStates ||= {};
     let storedNative=state.nativeStates[key];
     const sharedIndicators=state.indicatorStates[indicatorKey];
@@ -1299,7 +1315,13 @@ function selectChart(index){if(index===state.active)return;
   if($('.app-shell').classList.contains('show-chart-tools'))resizeVisibleCharts();
   chartInstances[state.active]?.cancelDrawing?.();state.active=index;$$('[data-chart-index]').forEach(el=>{const i=Number(el.dataset.chartIndex);el.classList.toggle('selected',i===index);el.setAttribute('aria-label',`${assetById(configs()[i].assetId).name}图表${i===index?'，活动图':''}`);});chartInstances.forEach((c,i)=>c.update({tool:i===index?tool:'cursor'}));updateControls(true);updateNativeToolbar();dirty();}
 function selectAsset(id){if(state.workspace==='global'&&state.layout===0){state.layout=1;state.active=0;}const c=activeConfig(),asset=assetById(id);if(c.source!=='auto'&&!asset.sources?.some(s=>s.id===c.source))c.source='auto';c.assetId=id;c.comparisons=c.comparisons.filter(x=>x!==id);dirty();renderCharts(state.active);closeDialog('symbol-dialog');if(document.body.classList.contains('tv-mobile'))setMobileTab('chart');}
-function switchWorkspace(name){focusIndex=null;state.workspace=name;state.active=0;setTool('cursor');renderCharts();dirty();}
+function switchWorkspace(name){
+  if(name==='global'){openCustomWorkspace(state.customWorkspace);return;}
+  if(state.workspace==='global')stashGlobalSet();
+  workbench?.leavePage();focusIndex=null;state.workspace=name;state.active=0;
+  setTool('cursor');renderCharts();dirty();
+  if(isMobileViewport())setMobileTab('chart');
+}
 // Remove a chart from the global grid: its slot moves to the end (hidden, not deleted) and the
 // layout shrinks by one. Viewport state is re-keyed so the charts that shift keep their view.
 function removeChart(index){
@@ -1308,6 +1330,14 @@ function removeChart(index){
   const last=state.global.length-1,from=i=>i<index?i:i<last?i+1:index;
   const oldKeys=state.global.map((_,i)=>drawingKey(i)),natives={...state.nativeStates},docs={...state.drawings};
   const name=assetById(state.global[index].assetId).name;
+  const localRoot=`device-page/${state.customWorkspace}/`;
+  const ledgers=Object.entries(state.indicatorStates||{}).filter(([k])=>k.startsWith(localRoot));
+  for(const [k] of ledgers)delete state.indicatorStates[k];
+  for(const [k,v] of ledgers){
+    const [slot,...tail]=k.slice(localRoot.length).split('/');
+    const n=Number(slot),next=n===index?3:n>index?n-1:n;
+    state.indicatorStates[localRoot+next+'/'+tail.join('/')]=v;
+  }
   state.global.push(...state.global.splice(index,1));
   state.global.forEach((_,i)=>{const key=drawingKey(i),old=oldKeys[from(i)];if(natives[old])state.nativeStates[key]=natives[old];if(docs[old])state.drawings[key]=docs[old];});
   state.layout-=1;state.active=Math.max(0,Math.min(index,state.layout-1));
@@ -1762,9 +1792,14 @@ const chinaDesk=mountChinaDesk($('#cn-desk'),{
   },
   search:q=>{openSymbols();if(q){const input=$('#symbol-search');input.value=q.slice(0,80);input.dispatchEvent(new Event('input',{bubbles:true}));}}
 });
+function openChinaSelection(){
+  const a=assetById(activeConfig()?.assetId);
+  if(mainlandAsset(a))chinaDesk.inspect(a);
+  else chinaDesk.open();
+}
 const marketSections=mountMarkets({
   assets:()=>ASSETS,hidden:()=>hiddenWatchIds,language:uiLanguage,translate:translateText,quote:displayQuote,format:formatPrice,
-  openChina:()=>chinaDesk.open(),choose:selectAsset,search:()=>openSymbols()
+  openChina:openChinaSelection,choose:selectAsset,search:()=>openSymbols()
 });
 if(location.hash==='#china')requestAnimationFrame(()=>{if(!workspaceStopping)chinaDesk.open();});
 $('#web-logout').title=translateText('锁定 / 切换用户');
@@ -1848,30 +1883,72 @@ async function saveAIResearch(result){
   await saveSharedNote({...result,body:[result.body,...(result.events||[]).map(e=>`${e.title}\n${e.sources.map(s=>`${s.publisher} · ${s.title}\n${s.url}`).join('\n')}`)].join('\n\n'),title:result.question.slice(0,80),symbols:result.sources.map(s=>s.symbol||s.label).join(' / '),time:new Date(result.generatedAt).toLocaleString('zh-CN',{timeZone:'Asia/Taipei'}),kind:'ai-generated'});
   const ok=await persist(true);showBottom('notes');if(!ok)throw new Error('笔记已在内存中，但本地保存失败');toast('AI 研究已保存');
 }
-function openNewWorkspace(){openUtility('切换工作区','',`<div class="settings-list"><button class="symbol-result" data-new-template="global">${icon('grid')}<span><b>全球市场</b><small>四图并列 · 独立品种与周期</small></span></button><button class="symbol-result" data-new-template="compare">${icon('layers')}<span><b>跨资产比较</b><small>主图蜡烛 · 多标的折线叠加</small></span></button>${(state.customWorkspaces||[]).map(w=>`<div style="display:flex;gap:6px;align-items:center"><button class="symbol-result" style="flex:1" data-custom-workspace="${escapeHTML(w.id)}">${icon('grid')}<span><b>${escapeHTML(w.name)}</b><small>自定义工作区 · ${w.layout} 图</small></span></button><button class="secondary-button" data-delete-custom-workspace="${escapeHTML(w.id)}" aria-label="删除工作区 ${escapeHTML(w.name)}" title="删除此工作区">${icon('trash')}</button></div>`).join('')}</div><form class="settings-form" id="new-workspace-form"><label>新建自定义工作区<div style="display:flex;gap:8px"><input id="new-workspace-name" maxlength="24" placeholder="例如：美股科技" required /><button class="primary-button" type="submit">创建</button></div></label><small>新工作区为空白，可用“添加图表”或点击自选列表中的品种加入图表，与全球市场互不影响。</small></form>`);
-  $('#new-workspace-form').onsubmit=e=>{e.preventDefault();const name=$('#new-workspace-name').value.trim();if(!name)return;createCustomWorkspace(name);closeDialog('utility-dialog');};}
-// Custom workspaces: named copies of the 全球市场 chart grid (charts + layout). state.global always
-// holds the open set; the others are kept in state.customWorkspaces / state.builtinGlobal.
-function stashGlobalSet(){const snap={global:structuredClone(state.global),layout:state.layout,active:state.active};const w=(state.customWorkspaces||[]).find(x=>x.id===state.customWorkspace);if(w)Object.assign(w,snap);else state.builtinGlobal=snap;}
-function openCustomWorkspace(id){
-  id=id||null;const target=id?(state.customWorkspaces||[]).find(x=>x.id===id):state.builtinGlobal;
-  if((state.customWorkspace||null)!==id){
-    if(id&&!target)return;
-    stashGlobalSet();state.customWorkspace=id;
-    if(target){for(const c of target.global)for(const asset of [c.assetId,...(c.comparisons||[])])ensureAsset(asset);state.global=structuredClone(target.global);state.layout=target.layout;}
+function openNewWorkspace(){pages?.manage(null,true);}
+function gridPanels(){return workspaceLayout?.getState().layouts.global;}
+function stashGlobalSet(){stashPage(state,gridPanels());}
+function finishPage(target){
+  workbench?.leavePage();focusIndex=null;
+  if(target?.panels&&workspaceLayout){
+    const layout=workspaceLayout.getState();
+    layout.layouts.global=structuredClone(target.panels);
+    workspaceLayout.setState(layout);state.panelLayout=workspaceLayout.getState();
   }
-  switchWorkspace('global');
+  setTool('cursor');renderCharts();dirty();
+  if(isMobileViewport())setMobileTab('chart');
+  if(target?.tool)workbench?.open(target.tool);
 }
-function createCustomWorkspace(name){
-  stashGlobalSet();state.customWorkspaces ||= [];
-  const w={id:`ws_${crypto.randomUUID()}`,name,global:defaults().global,layout:0,active:0};
-  state.customWorkspaces.push(w);state.customWorkspace=w.id;state.global=structuredClone(w.global);state.layout=0;switchWorkspace('global');toast(`已创建工作区「${name}」`);
+function openCustomWorkspace(id){
+  const target=id?state.customWorkspaces?.find(w=>w.id===id):state.builtinGlobal;
+  if(target?.global?.some(c=>![c.assetId,...c.comparisons].every(asset=>ensureAsset(asset)))){
+    toast(pageText('此页有不可用的品种','An instrument on this page is unavailable'));return;
+  }
+  if(!activatePage(state,id,gridPanels()))return;
+  finishPage(target);
+}
+function createCustomWorkspace(name,mode='blank',replacement){
+  chartInstances.forEach(chart=>chart.flushState?.());
+  const compare=state.workspace==='compare',base=structuredClone(activeConfig());
+  const source=state.global,from=state.active;
+  const grid=mode==='blank'?defaults().global:structuredClone(source);
+  const copy=mode==='copy',active=copy&&!compare?from:0;
+  const layout=copy?(compare?1:state.layout):({blank:0,one:1,two:2,four:4}[mode]??1);
+  const sourceKeys=grid.map((c,i)=>pageIndicatorKey(state,i,`${c.assetId}:${c.source||'auto'}`));
+  const activeKey=pageIndicatorKey(state,from,`${base.assetId}:${base.source||'auto'}`);
+  if(mode!=='blank'&&(!copy||compare)){
+    if(!compare&&from!==0){grid[from]=grid[0];sourceKeys[from]=sourceKeys[0];}
+    grid[0]=replacement||base;sourceKeys[0]=replacement?null:activeKey;
+  }
+  state.customWorkspaces ||= [];
+  const w={id:`ws_${crypto.randomUUID()}`,name,global:grid,layout,active,sync:state.sync,
+    group:state.pageGroup||'',localStudies:true,panels:gridPanels()};
+  state.customWorkspaces.push(w);
+  if(mode!=='blank'){
+    state.indicatorStates ||= {};
+    for(const [i,key] of sourceKeys.entries())if(key&&state.indicatorStates[key]){
+      const c=grid[i];
+      state.indicatorStates[`device-page/${w.id}/${i}/${c.assetId}:${c.source||'auto'}`]=structuredClone(state.indicatorStates[key]);
+    }
+  }
+  openCustomWorkspace(w.id);
+  toast(pageText('已创建页面「'+name+'」','Created page “'+name+'”'));
+}
+function openInstrumentPage(asset,tf,source){
+  if(!ASSETS.some(a=>a.id===asset.id)){
+    if(!mainlandAsset(asset)&&!asset.code)return;
+    rememberSearchAsset({...asset,market:'A 股',exchange:asset.symbol.startsWith('1.')?'SSE':'SZSE',currency:'CNY',type:asset.share?'stock':'index'});
+    renderWatchlist();
+  }
+  const c={...defaultChart(asset.id),source:source||'auto',timeframe:tf};
+  createCustomWorkspace((asset.code||asset.symbol)+' · '+tfLabel(tf),'one',c);
 }
 function deleteCustomWorkspace(id){
-  const w=(state.customWorkspaces||[]).find(x=>x.id===id);if(!w||!confirm(`删除工作区「${w.name}」？绘图和笔记会保留。`))return;
+  const w=state.customWorkspaces?.find(w=>w.id===id);
+  if(!w||!w.closed||!confirm(pageText(`删除页面「${w.name}」？保留绘图和笔记。`,`Delete “${w.name}”? Drawings and notes will stay.`)))return;
   state.customWorkspaces=state.customWorkspaces.filter(x=>x.id!==id);
-  if(state.customWorkspace===id){state.customWorkspace=null;const b=state.builtinGlobal;if(b){state.global=structuredClone(b.global);state.layout=b.layout;}switchWorkspace('global');}else dirty();
-  toast(`已删除工作区「${w.name}」`);
+  for(const key of Object.keys(state.indicatorStates||{}))if(key.startsWith(`device-page/${id}/`))delete state.indicatorStates[key];
+  for(const key of Object.keys(state.nativeStates||{}))if(key.startsWith(id+':'))delete state.nativeStates[key];
+  if(!state.customWorkspaces.some(x=>x.group===state.pageGroup))state.pageGroup='';
+  pages.render();updateControls();dirty();
 }
 
 document.addEventListener('click',e=>{
@@ -1921,11 +1998,15 @@ document.addEventListener('click',e=>{
   if(b.dataset.selectAsset)selectAsset(b.dataset.selectAsset);
   if(b.dataset.workspace)b.dataset.workspace==='global'?openCustomWorkspace(null):switchWorkspace(b.dataset.workspace);
   if(b.dataset.customWorkspace){openCustomWorkspace(b.dataset.customWorkspace);if($('#utility-dialog').open)closeDialog('utility-dialog');}
-  if(b.dataset.deleteCustomWorkspace){deleteCustomWorkspace(b.dataset.deleteCustomWorkspace);openNewWorkspace();}
+  if(b.dataset.deleteCustomWorkspace){deleteCustomWorkspace(b.dataset.deleteCustomWorkspace);pages?.manage();}
   if(b.dataset.tool)setTool(b.dataset.tool);
   if(b.dataset.pickTool){closeDialog('utility-dialog');setTool(b.dataset.pickTool);}
   if(b.dataset.layout){if(state.workspace==='compare')switchWorkspace('global');focusIndex=null;state.layout=Number(b.dataset.layout);state.active=0;$('#layout-menu').hidden=true;$('#layout-button').setAttribute('aria-expanded','false');dirty();renderCharts();}
   if(b.dataset.cardSource!=null){selectChart(Number(b.dataset.cardSource));showBottom('sources');}
+  if(b.dataset.cnFallback!=null){
+    const a=assetById(configs()[Number(b.dataset.cnFallback)]?.assetId);
+    if(mainlandAsset(a))chinaDesk.inspect(a,'reference','matrix');
+  }
   if(b.dataset.retryFeed!=null)void loadChartData(Number(b.dataset.retryFeed),chartInstances[Number(b.dataset.retryFeed)],configs()[Number(b.dataset.retryFeed)],true);
   if(b.dataset.cardSymbol!=null){selectChart(Number(b.dataset.cardSymbol));openSymbols();}
   if(b.dataset.cardCompare!=null){closeChartMoreMenu();selectChart(Number(b.dataset.cardCompare));openComparison();}
@@ -1985,6 +2066,7 @@ $('#ai-input').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e
 $$('dialog').forEach(dialog=>dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}}));
 document.addEventListener('keydown',e=>{
   if(document.querySelector('dialog[open]') || e.composedPath().some(el=>el.isContentEditable||el.matches?.('input,textarea,select')))return;
+  if(e.altKey&&e.shiftKey&&e.code==='KeyN'){e.preventDefault();if(!e.repeat)openNewWorkspace();return;}
   if((e.metaKey||e.ctrlKey)&&!e.altKey&&!e.shiftKey&&e.code==='KeyK'){
     e.preventDefault();if(!e.repeat)chartDesk.open();return;
   }
@@ -2045,6 +2127,24 @@ hydrateIcons();renderRibbon();renderCharts();renderBottom();resetResearch();
 aiResearch=mountAIResearch($('#ai-live-panel'),{getContext:getAIContext,getBriefContext,onPicture:question=>void chartDesk.compose(null,question),onSettings:()=>openSettings('ai'),onSave:saveAIResearch,onResult:saveRangeAnnotations,onEvent:openNewsEvent});
 workspaceLayout=new WorkspaceLayout({state:state.panelLayout,onChange:next=>{state.panelLayout=next;applyWatchCols();updateNativeToolbar();resizeVisibleCharts();persist(true);}});
 workspaceLayout.onChartsRendered({workspace:state.workspace,indices:visibleIndices()});
+pages=mountPages({state,activate:openCustomWorkspace,create:createCustomWorkspace,openUtility,
+  openChina:openChinaSelection,openTool:type=>workbench?.open(type),dirty,toast,refreshControls:updateControls,
+  activeSymbol:()=>visibleIndices().length?assetById(activeConfig()?.assetId)?.symbol||'':''});
+workbench=mountWorkbench({
+  state,dirty,toast,chinaDesk,workspaceLayout,onResize:resizeVisibleCharts,openInstrumentPage,
+  active:()=>{
+    const c=activeConfig(),asset=assetById(c?.assetId),source=c?.source||'auto',tf=c?.timeframe;
+    const snapshot=visibleIndices().length?getSnapshot(c.assetId,tf,source):null;
+    const replay=barReplay?.getBars?.(state.active);
+    return {asset,source,tf,config:c,index:state.active,chart:chartInstances[state.active],
+      snapshot:replay&&snapshot?{...snapshot,bars:replay}:snapshot,replay:!!replay};
+  },
+  assets:()=>ASSETS.filter(a=>!a.unavailable&&!hiddenWatchIds.has(a.id)),
+  level:id=>priorities.get(id)||0,fetchBars,getSnapshot,selectAsset,setTool,
+  studiesChanged:()=>{chartInstances.forEach(inst=>inst.renderTopbarFavorites?.());dirty();},
+  manage:()=>pages.manage(),draw:()=>workspaceLayout.togglePanel('drawingToolbar')
+});
+pages.render();
 applyWatchCols();updateNativeToolbar();$('#save-status').textContent=saved?'已恢复此设备工作区':'尚未保存';
 
 appReady=true;window.dispatchEvent(new CustomEvent('guanlan-ready',{detail:{charts:chartInstances.filter(Boolean).length,notes:state.notes.length}}));updateSyncStatus(personalSync.status());personalSync.start();if(personalSync.meta.config)void pollAlerts();registerTVAlertActions();initMobileAppUI();
@@ -2053,7 +2153,7 @@ mountWebSession({session:webSession,save:()=>persist(true),client:personalSync,n
     clearInterval(cryptoPollTimer);clearInterval(marketPollTimer);clearTimeout(cadenceTimer);clearTimeout(watchInitialTimer);
     clearTimeout(liveStreamSyncTimer);clearTimeout(tickFlushTimer);clearTimeout(prefetchTimer);clearTimeout(autoSaveTimer);clearTimeout(watchResortTimer);
     for(const timer of rolloverTimers.values())clearTimeout(timer);rolloverTimers.clear();pendingTickIds.clear();pendingTickDirs.clear();closeLiveStream();
-    marketSections.destroy();chinaDesk.destroy();chartDesk.destroy();utilityCleanup();aiResearch?.destroy();await barReplay?.exit({silent:true,skipRestore:true});await closeMarketRequests();
+    workbench?.destroy();pages?.destroy();marketSections.destroy();chinaDesk.destroy();chartDesk.destroy();utilityCleanup();aiResearch?.destroy();await barReplay?.exit({silent:true,skipRestore:true});await closeMarketRequests();
   },destroy:()=>{appReady=false;workspaceLayout?.destroy();chartInstances.forEach(c=>c.destroy());chartInstances=[];}});
 // Desktop assets already ship with the app. Reinstalling a full offline cache
 // after each desktop cache cleanup duplicates every asset request and competes

@@ -29,7 +29,7 @@ await writeFile(path.join(source,'vendor/vela-zh-cn.js'),`(() => {\n${locale.rep
 const catalog = JSON.parse(await readFile(path.join(root,'docs/dmcharts-drawing-catalog.json'),'utf8'));
 await writeFile(path.join(source,'tool-catalog.js'),`// Verified against @luxalgo/vela 0.11.0; see docs/dmcharts-drawing-catalog.json.\nexport const TOOL_CATALOG = ${JSON.stringify(catalog.coreTools.map(({type,label,labelZh,group,groupZh})=>({type,label,labelZh,group,groupZh})))};\n`);
 let html = await readFile(path.join(source,'index.html'),'utf8');
-for (const name of ['style.css','layout.css','vela-host.css','vela-content-tools.css','settings.css','account.css']) {const css=await readFile(path.join(source,name),'utf8');html=html.replace(`<link rel="stylesheet" href="./${name}" />`,()=>`<style>${css}</style>`);}
+for (const name of ['style.css','layout.css','vela-host.css','vela-content-tools.css','settings.css','desk.css','account.css']) {const css=await readFile(path.join(source,name),'utf8');html=html.replace(`<link rel="stylesheet" href="./${name}" />`,()=>`<style>${css}</style>`);}
 for (const name of ['vela.global.min.js','vela-zh-cn.js']) {const js=await readFile(path.join(source,'vendor',name),'utf8');html=html.replace(`<script src="./vendor/${name}"></script>`,()=>`<script>${js.replace(/<\/script/gi,'<\\/script')}</script>`);}
 const result=await build({entryPoints:[path.join(source,'account-bootstrap.js')],bundle:true,write:false,format:'esm',target:'es2022',external:['./mobile-native.js']});
 html=html.replace('<script type="module" src="./account-bootstrap.js"></script>',()=>`<script type="module">${result.outputFiles[0].text.replace(/<\/script/gi,'<\\/script')}</script>`).replace('href="./" aria-label="观澜工作台"','href="#" aria-label="观澜工作台"');

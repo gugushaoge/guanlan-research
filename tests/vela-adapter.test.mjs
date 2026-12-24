@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {pageIndicatorKey} from '../prototype/desk-pages.js';
 import {accountStorage} from '../prototype/account-storage.js';
 import {LANGUAGE_KEY} from '../prototype/i18n.js';
 import assert from 'node:assert/strict';
@@ -383,6 +384,7 @@ test('app rebuild captures stable persistence keys and preserves native state / 
   const state = { workspace: 'global', active: 0, layout: 1, sync: false, global: [{ assetId: 'spx', timeframe: '1h', source: 'tradingview', comparisons: [], showMA: false }], compare: [{ assetId: 'gold', timeframe: '1h', comparisons: [], showMA: false }], drawings: {}, nativeStates: {} };
   const snapshot = { bars: [], source: { id: 'tradingview', volumeKind: null } };
   const context = vm.createContext({ isMobileViewport:()=>false,focusIndex:null,workspaceStopping:false,setActiveMarketKeys(){},marketKey:(a,t,s)=>`${s}:${a}:${t}`,prefetchGeneration:0,prefetchTimer:null,clearTimeout(){},toast() {}, chartHoverTime:new Map(), stableJSON: JSON.stringify, structuredClone, scheduleSyncLiveStream() {}, state, assetFromId, personalSync:null, updateCardFeed(){}, drawingScope:(asset,tf,source)=>`${asset}:${tf}:${source}`, supportedTimeframes:()=>['1h'], chartInstances: [], ChartSurface: Surface, visibleIndices: () => [0], configs: () => state[state.workspace], drawingKey: index => `${state.workspace}:${index}:${state[state.workspace][index].assetId}:1h`, $: node, cardMarkup: () => '', assetById: id => ({ id, name: id }), getBars: () => snapshot.bars, getSnapshot: () => snapshot, loadProviderBars: (...args) => providerRequests.push(args), loadChartData: (...args) => loadedCards.push(args), installChartAlerts() {}, tool: 'cursor', magnet: false, focusIndex: null, workspaceLayout: null, dirty: () => dirtyCalls++, updateControls() {}, updateRangeControls() {}, updateNativeToolbar() {}, selectChart() {}, TOOL_CATALOG: [] });
+  context.pageIndicatorKey=pageIndicatorKey;
   context.chartBasis=()=> 'test-basis';
   const render = vm.runInContext(`${comparisonHelpers}\n(${functionSource})`, context);
   render();
@@ -434,6 +436,15 @@ test('app rebuild captures stable persistence keys and preserves native state / 
   assert.equal(state.indicatorStates['btc:auto'].natives[0].inputs.length,9,'stale sibling flush cannot overwrite the latest shared indicator edit');
   const edited=context.chartInstances[1];edited.snapshot.workspace.charts[0].indicators={natives:[]};edited.options.onStateChange(edited.snapshot);render();
   assert.equal(state.indicatorStates['btc:auto'].natives.length,0,'stale sibling flush cannot resurrect a removed indicator');
+  state.customWorkspace='trial';
+  state.customWorkspaces=[{id:'trial',localStudies:true}];
+  render();
+  const local=context.chartInstances[1];
+  assert.equal(local.indicatorKey,'device-page/trial/1/btc:auto');
+  local.snapshot.workspace.charts[0].indicators={natives:[{type:'rsi',inputs:{length:11}}]};
+  local.options.onStateChange(local.snapshot);render();
+  assert.equal(state.indicatorStates[local.indicatorKey].natives[0].inputs.length,11);
+  assert.equal(state.indicatorStates['btc:auto'].natives.length,0,'page studies stay outside the shared ledger');
 
 
 });

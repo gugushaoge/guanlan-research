@@ -1,7 +1,8 @@
 import {cnTime,dayOf,indices,precision,shareFor,tradingDay,priorSession,nextSession} from './cn-market.js';
 
 // A daily history never supplies live pricing or alerts. The request has no position fields.
-const universe=new Set([...indices.map(a=>a.symbol),'1.518880','1.510300','0.159915','1.588000','1.600519','0.000001','1.600000','1.600180']);
+export const dailySymbols=Object.freeze([...indices.map(a=>a.symbol),'1.518880','1.510300','0.159915','1.588000','1.600519','0.000001','1.600000','1.600180']);
+const universe=new Set(dailySymbols);
 const types={index:'IndexDailyQuote',stock:'StockDailyQuote',fund:'FundIntradayDailyQuote'};
 export function dailySpec(asset){
  if(!universe.has(asset?.symbol))return null;
@@ -46,13 +47,13 @@ export function dailySeries(data,a,now=Math.floor(Date.now()/1000)){
   if(['是','停牌'].includes(r.ifsuspend)){noTrade.add(d);continue;}
   if(kind==='fund'&&r.ifsuspend!=='未停牌'||kind==='stock'&&r.ifsuspend!=='否')throw Error('HALT');
   const {openprice:open,highprice:high,lowprice:low,closeprice:close,prevcloseprice:previous,
-    turnovervalue:raw,changepct:move,premiumrate:premium,turnoverrate:turnover}=r;
+    turnovervalue:raw,turnovervolume:volume,changepct:move,premiumrate:premium,turnoverrate:turnover}=r;
   if(![open,high,low,close,previous].every(positive)||low>Math.min(open,close)||high<Math.max(open,close)||
-   ![raw,move,premium,turnover].every(optional)||raw<0||turnover<0||
+   ![raw,move,premium,turnover,volume].every(optional)||raw<0||volume<0||turnover<0||
    !Number.isSafeInteger(Math.round(close*1e6))||Math.abs(Number(close.toFixed(precision(a)))-close)>1e-7)throw Error('VALUE');
   byDate.set(d,{day:d,name:r[kind+'name'],open,high,low,close,previous,
    move:move??(close/previous-1)*100,premium:kind==='fund'?premium:null,turnover,
-   amount:raw==null?null:raw/(kind==='index'?1:10000)});
+   volume:volume??null,amount:raw==null?null:raw/(kind==='index'?1:10000)});
  }
  const bars=[...byDate.values()].sort((x,y)=>x.day.localeCompare(y.day));
  const gaps=[];

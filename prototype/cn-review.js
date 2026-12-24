@@ -137,8 +137,9 @@ export function mountReview(get,t,enabled){
   status.textContent=t('调用前检查额度。任一所选模型剩余 ≤ 5% 或用量未知时停用该模型。','Each model stops at 5% remaining or if usage is unknown.');
  }
  async function checkLast(){
-   // This loopback endpoint is optional. Standard and remote builds have no local sample.
-   if(location.hostname!=='127.0.0.1'||location.protocol!=='http:')return;
+   // The packaged desktop backend may expose a read-only daily data file.
+   const desktop=location.protocol==='guanlan:'&&location.host==='app';
+   if(!desktop&&(location.hostname!=='127.0.0.1'||location.protocol!=='http:'))return;
    lastCtl?.abort();
    const ref=lastCtl=new AbortController();
    const caps=await request('models',{},ref.signal).catch(()=>null);
@@ -147,6 +148,8 @@ export function mountReview(get,t,enabled){
      get('usage-now').hidden=!guarded(caps);
      localReceipt.dataset.daily=String(caps?.daily===true);
      get('spark').hidden=caps?.daily!==true;
+     get('spark').dataset.through=caps?.dailyThrough||'';
+     get('spark').title=caps?.dailyThrough?t('本机日线包 · 截至 ','Local daily pack through ')+caps.dailyThrough:'';
      localReceipt.dataset.example=String(caps?.eventExample===true);
    }
  }

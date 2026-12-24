@@ -1,8 +1,12 @@
 # Guanlan Lab · 观澜个人实验版
 
-**Personal preview 1.0.2-lab.5** builds on [upstream v1.0.1](https://github.com/Felix-Theodore-Zeng/Guanlan/tree/v1.0.1) at [86d292e](https://github.com/Felix-Theodore-Zeng/Guanlan/commit/86d292e2174c5db5351c61a37f9e182a85b6ddf5). The original license and attribution remain in place.
+**Personal preview 1.0.2-lab.6** builds on [upstream v1.0.1](https://github.com/Felix-Theodore-Zeng/Guanlan/tree/v1.0.1) at [86d292e](https://github.com/Felix-Theodore-Zeng/Guanlan/commit/86d292e2174c5db5351c61a37f9e182a85b6ddf5). The original license and attribution remain in place.
 
-**独立个人预发布 1.0.2-lab.5** 基于作者 v1.0.1。旧图册数字表示设计轮次。独立发布渠道与作者的安装、更新互相隔离。这里提供源码和构建说明，不提供作者的新安装包或应用商店版本。
+**独立个人预发布 1.0.2-lab.6** 基于作者 v1.0.1。旧图册数字表示设计轮次。独立发布渠道与作者的安装、更新互相隔离。这里提供源码和构建说明，不提供作者的新安装包或应用商店版本。
+
+See [the workbench guide](WORKBENCH.md) to create chart tabs, screen completed bars, import Tushare files or record manual paper orders.
+
+[工作台说明](WORKBENCH.md)介绍新建页面、按已收柱筛选、导入 Tushare 文件和记录模拟订单。
 
 ## Markets · 市场切换
 
@@ -32,9 +36,9 @@ A dash means there is no verified observation. No interpolation, automatic switc
 
 ## Daily history · 盘后研究
 
-A compatible local companion can expose **Daily review** in China. This optional adapter checks the symbol, exchange, date, price basis and turnover unit. Data is read on demand. The source distribution contains the view and tests only. No local login, market subscription, personal archive or model service is bundled. If unavailable, the companion controls stay hidden.
+A compatible local companion or the optional desktop data pack can expose **Daily review** in China. This optional adapter checks the symbol, exchange, date, price basis and turnover unit. Data is read on demand. The source distribution contains the view and tests only. No local login, market subscription, personal archive or model service is bundled. If unavailable, the companion controls stay hidden.
 
-具备相应本机扩展时，选「A 股研究 → 盘后日 K」或「同屏对照 → SparkData 日 K」。该视图以同一来源的完整日线绘图。北京时间 15:30 是本机最早查询时点，来源的实际发布时间可能更晚。日线不作为盘中触发价。开高低相对昨收着色，蜡烛和成交额柱按开收方向着色。停牌和不明缺口分开列出。历史股票数据不复权，跨分红或拆分日的价格变化可能包含除权除息。
+具备相应本机扩展或桌面日线包时，选「A 股研究 → 盘后日 K」或「同屏对照 → SparkData 日 K」。该视图以同一来源的完整日线绘图。北京时间 15:30 是本机最早查询时点，来源的实际发布时间可能更晚。日线不作为盘中触发价。开高低相对昨收着色，蜡烛和成交额柱按开收方向着色。停牌和不明缺口分开列出。历史股票数据不复权，跨分红或拆分日的价格变化可能包含除权除息。
 
 The pointer is an independent price level. Move left or right to select a session, up or down to change the pointer. Choose **Use close** to prefill a historical simulation. Saved costs and alert lines appear only after **My levels**. Selecting a local news marker opens a recorded minute chart. A time match cannot establish causality.
 
@@ -50,7 +54,7 @@ The pointer is an independent price level. Move left or right to select a sessio
 
 The root package sets the web and staged desktop version. Use `npm version --no-git-tag-version prerelease --preid=lab` for the next internal build, then `npm run build`, `npm run check`, `npm test` and `npm run desktop:stage`. Refresh the release notes. Review the diff before any commit. These steps do not publish.
 
-根目录 package.json 是版本源。先确认上游基线和对应提交。保持该基线时依次使用 1.0.2-lab.1、1.0.2-lab.2、1.0.2-lab.3、1.0.2-lab.4、1.0.2-lab.5。作者新版本需先独立核对、合并和验收，之后才更新 guanlanLab.base、commit 和下一个补丁预发布号。旧版历史随原版本保留。[语义版本规范](https://semver.org/)规定构建元数据不参与排序。个人预发布只在实验渠道内比较，不以版本高低跨渠道升级。
+根目录 package.json 是版本源。先确认上游基线和对应提交。保持该基线时依次使用 1.0.2-lab.1、1.0.2-lab.2、1.0.2-lab.3、1.0.2-lab.4、1.0.2-lab.5、1.0.2-lab.6。作者新版本需先独立核对、合并和验收，之后才更新 guanlanLab.base、commit 和下一个补丁预发布号。旧版历史随原版本保留。[语义版本规范](https://semver.org/)规定构建元数据不参与排序。个人预发布只在实验渠道内比较，不以版本高低跨渠道升级。
 
 Desktop target **Guanlan Lab** uses `app.guanlan.research.lab` and separate application data. Automatic publishing is off. Android and iOS project versions are unchanged. Native package identity, signing and release checks remain separate tasks before any mobile distribution.
 

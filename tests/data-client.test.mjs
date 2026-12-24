@@ -190,3 +190,18 @@ test('synchronous file-mode rejection is removed from pending so a later HTTP re
   globalThis.location.protocol='http:';
   const result=await load();assert.equal(requests.length,1);assert.equal(result.error,null);assert.equal(result.bars.length,4);
 });
+
+test('screen observations cannot move the active quote or poison its cache',async t=>{
+  const {client,asset,load,begin}=await harness(t);
+  const options={source:'yahoo',limit:4};
+  const original=await load(payload({provider:'yahoo'}),options);
+  const before={...asset()};
+  const observed=await load(payload({provider:'yahoo',base:999}),{...options,observation:true});
+  assert.equal(observed.bars[0].open,999);
+  assert.deepEqual(asset(),before);
+  assert.equal(client.getSnapshot('spx','1h','yahoo'),original);
+  const failed=await begin({...options,observation:true});failed.request.reject(Error('unavailable'));
+  await assert.rejects(failed.promise,/unavailable/);
+  assert.equal(client.getSnapshot('spx','1h','yahoo'),original);
+  assert.equal(original.stale,false);
+});

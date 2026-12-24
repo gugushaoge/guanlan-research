@@ -85,12 +85,12 @@ function sameSeries(first,second){
   return typeof first?.id==='string'&&first.id.length>0&&typeof first.symbol==='string'&&first.symbol.length>0&&
     first.id===second?.id&&first.symbol===second.symbol&&first.volumeKind===second.volumeKind&&first.volumeUnit===second.volumeUnit&&first.customRevision===second.customRevision&&samePriceBasis(first.priceBasis,second.priceBasis)&&first.priceBasis?.verified!==false;
 }
-export async function fetchBars(asset,timeframe='1h',{source=preferredSource,limit=1000,force=false,from,to,adjustment=readInteraction().priceAdjustment}={}){
-  const key=marketKey(asset,timeframe,source,adjustment),historical=from!=null||to!=null;
+export async function fetchBars(asset,timeframe='1h',{source=preferredSource,limit=1000,force=false,from,to,observation=false,adjustment=readInteraction().priceAdjustment}={}){
+  const key=marketKey(asset,timeframe,source,adjustment),historical=observation||from!=null||to!=null;
   if(!historical)await restoreSnapshot(key);
   const previous=snapshots.get(key);
   if(!force&&!historical&&previous&&!previous.error&&(previous.bars?.length>=Math.min(limit,previous.limits?.maxBars||limit)||previous.coverage?.requested>=limit)&&Date.now()-previous.receivedAt<effectiveRefreshSeconds(previous.source?.id,previous.limits?.refreshSeconds)*1000)return previous;
-  const requestKey=JSON.stringify([key,limit,from??null,to??null]);
+  const requestKey=JSON.stringify([key,limit,from??null,to??null,observation]);
   if(pending.has(requestKey))return pending.get(requestKey);
   const sequence=++requestSequence,generation=cacheGeneration;
   // Start after pending.set, including synchronous failures such as file://.

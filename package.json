@@ -1,6 +1,6 @@
 {
   "name": "guanlan",
-  "version": "1.0.2-lab.5",
+  "version": "1.0.2-lab.6",
   "guanlanLab": {
     "base": "v1.0.1",
     "commit": "86d292e2174c5db5351c61a37f9e182a85b6ddf5"
