@@ -1,3 +1,6 @@
+import {readProfileUser,parseUserProfile} from './prototype/tradingview-profile.js';
+export {parseUserProfile} from './prototype/tradingview-profile.js';
+import {TIMEFRAMES} from './prototype/timeframes.js';
 import { isWorkspaceOrigin } from './request-access.mjs';
 import { randomBytes, createHash, timingSafeEqual } from 'node:crypto';
 import { spawn } from 'node:child_process';
@@ -45,24 +48,6 @@ export function parseSessionCookies(lines, existing = [], origin = 'https://auth
   return [...jar.values()];
 }
 
-function readProfileUser(html) {
-  const match = /\bvar\s+user\s*=\s*\{/.exec(html);
-  if (!match) return null;
-  const start = html.indexOf('{', match.index);
-  let depth = 0, string = false, escape = false;
-  for (let i = start; i < html.length; i++) {
-    const c = html[i];
-    if (string) { if (escape) escape = false; else if (c === '\\') escape = true; else if (c === '"') string = false; continue; }
-    if (c === '"') string = true;
-    else if (c === '{') depth++;
-    else if (c === '}' && !--depth) {
-      try { const u = JSON.parse(html.slice(start, i + 1));return u&&typeof u==='object'&&!Array.isArray(u)?u:null; } catch { return null; }
-    }
-  }
-  return null;
-}
-
-export function parseUserProfile(html){const u=readProfileUser(html);return u&&typeof u.username==='string'&&u.username&&typeof u.auth_token==='string'&&u.auth_token&&!u.auth_token.startsWith('unauthorized')?u:null;}
 
 function sameSecret(a, b) { const x = Buffer.from(String(a || '')), y = Buffer.from(String(b || '')); return x.length === y.length && timingSafeEqual(x, y); }
 function cookieHeader(cookies, url) {
@@ -357,15 +342,17 @@ export function createTradingViewAuth({ fetcher = fetch, browserFactory = openIs
   async function check(a) {
     if (a.busy || !isActive(a, ['verification_required'])) return;
     if(a.browser?.isClosed?.()){invalidate(a,'cancelled');a.message='官方验证窗口已关闭，登录已取消';await stopAttempt(a);return;}
-    if(typeof a.browser?.verificationVersion==='function'){
-      const version=a.browser.verificationVersion();
-      // Observe completion of the official verification request, not cookie rotation.
-      // Avoid hitting the homepage every two seconds while the user enters an OTP.
-      if(version<=0||version===a.profileVerificationVersion&&Date.now()<(a.nextProfileCheck||0))return;
-      a.profileVerificationVersion=version;a.nextProfileCheck=Date.now()+10000;
-    }
     a.busy = true;
     try {
+      if(typeof a.browser?.verificationVersion==='function'){
+        // Native windows live in another process. Query their current state;
+        // a cached version only updated by cookies() would deadlock this gate.
+        const version=await a.browser.verificationVersion();
+        assertActive(a, ['verification_required']);
+        if(a.browser.isClosed?.()){invalidate(a,'cancelled');a.message='官方验证窗口已关闭，登录已取消';await stopAttempt(a);return;}
+        if(version<=0||version===a.profileVerificationVersion&&Date.now()<(a.nextProfileCheck||0))return;
+        a.profileVerificationVersion=version;a.nextProfileCheck=Date.now()+10000;
+      }
       const cookies = await a.browser.cookies();
       assertActive(a, ['verification_required']);
       await establish(a, cookies);
@@ -378,7 +365,7 @@ export function createTradingViewAuth({ fetcher = fetch, browserFactory = openIs
     if (action === 'status' && !b.attemptId) return { ok: true, ...await restore() };
     if(action==='verify'){
       const symbol=String(b.symbol||'BINANCE:BTCUSDT'),timeframe=String(b.timeframe||'1m');
-      if(!/^[A-Za-z0-9_.-]{1,30}:[A-Za-z0-9_.!/-]{1,64}$/.test(symbol)||!['1m','5m','15m','30m','1h','4h','1d','1w'].includes(timeframe))throw loginError('请输入有效的交易所:标的及支持的周期');
+      if(!/^[A-Za-z0-9_.-]{1,30}:[A-Za-z0-9_.!/-]{1,64}$/.test(symbol)||!TIMEFRAMES.includes(timeframe))throw loginError('请输入有效的交易所:标的及支持的周期');
       const session=await getValidatedSession({force:true});if(!session)throw loginError('尚未登录或会话已失效，请先完成官方登录','TV_SESSION_REQUIRED');
       try{
         const result=await marketVerifier({mapping:{symbol,instrument:symbol},timeframe,limit:2,session,signal:session.signal});
@@ -478,7 +465,7 @@ export function createTradingViewAuth({ fetcher = fetch, browserFactory = openIs
       // JSON POSTs require a browser CORS preflight; HTML forms cannot drive login/logout.
       if (!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] || '')) { respond(415, { ok: false, error: { message: '请求必须为 JSON' } }); return true; }
       let input = '';
-      for await (const chunk of req) { input += chunk; if (Buffer.byteLength(input) > 16384) throw loginError('请求过大'); }
+      req.setEncoding?.('utf8');for await (const chunk of req) { input += chunk; if (Buffer.byteLength(input) > 16384) throw loginError('请求过大'); }
       let body; try { body = JSON.parse(input || '{}'); } catch { throw loginError('请求 JSON 无效'); }
       if (!body || typeof body !== 'object' || Array.isArray(body)) throw loginError('请求 JSON 无效');
       respond(200, await operation(action, body));

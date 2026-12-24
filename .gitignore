@@ -18,3 +18,13 @@ docs/windows-*.json
 docs/windows-desktop-render.png
 docs/distribution-privacy-audit.json
 docs/desktop-archive-verification.json
+
+Guanlan.html
+*.heapsnapshot
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+
+# Private signing material (never publish)
+private-signing/

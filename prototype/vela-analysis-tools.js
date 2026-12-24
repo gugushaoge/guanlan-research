@@ -15,7 +15,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, Number(v) || 0));
 const numeric = (v) => typeof v === 'number' && Number.isFinite(v);
 const field = (name, label, kind = 'number', extra = {}) => ({ path: `props.${name}`, label, kind, ...extra });
 const select = (name, label, options) => field(name, label, 'select', { options: options.map(([value, text]) => ({ value, label: text })) });
-const textShape = (at, text, extra = {}) => ({ kind: 'text', at, text, size: 11, align: 'left', baseline: 'top', halo: true, plate: true, maxWidth: 420, ...extra });
+const textShape = (at, text, extra = {}) => ({ kind: 'text', at, text: globalThis.guanlanTranslate?.(text) ?? text, size: 11, align: 'left', baseline: 'top', halo: true, plate: true, maxWidth: 420, ...extra });
 const line = (from, to, extra = {}) => ({ kind: 'line', from, to, ...extra });
 const ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 3v18h17M5 7h12M5 11h16M5 15h9M5 19h6"/></svg>';
 const style = { lineColor: '#69a0ff', lineWidth: 1, lineStyle: 'solid' };

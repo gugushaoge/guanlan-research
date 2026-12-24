@@ -1,0 +1,16 @@
+{
+  "name": "观澜个人实验版 / Guanlan Lab",
+  "short_name": "观澜实验版",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b1017",
+  "theme_color": "#0b1017",
+  "icons": [
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

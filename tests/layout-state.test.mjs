@@ -56,3 +56,19 @@ test('state round trip preserves both workspaces and strips unknown properties',
   assert.equal(Object.hasOwn(restored, 'extra'), false);
   assert.equal(Object.hasOwn(restored.layouts.global.panels, 'chart'), false);
 });
+
+test('compact panels preserve classic settings across workspace changes and reloads',()=>{
+  const state=layoutNormalizeState({layouts:{global:{panels:{watchlist:false},sizes:{sidebar:374}}}});
+  assert.equal(state.compact,true);
+  assert.equal(state.layouts.global.compactPanels.watchlist,true);
+  assert.equal(state.layouts.global.compactPanels.ai,false);
+  assert.equal(state.layouts.global.compactPanels.bottom,false);
+  state.layouts.global.compactPanels.ai=true;
+  state.compact=false;
+  const saved=layoutNormalizeState(JSON.parse(JSON.stringify(state)));
+  assert.equal(saved.compact,false);
+  assert.equal(saved.layouts.global.panels.watchlist,false);
+  assert.equal(saved.layouts.global.sizes.sidebar,374);
+  assert.equal(saved.layouts.global.compactPanels.ai,true);
+  assert.equal(saved.layouts.compare.compactPanels.ai,false);
+});

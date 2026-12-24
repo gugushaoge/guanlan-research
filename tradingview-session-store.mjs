@@ -3,6 +3,8 @@ import {constants} from 'node:fs';
 import {randomBytes,createCipheriv,createDecipheriv} from 'node:crypto';
 import path from 'node:path';
 import os from 'node:os';
+import {accountContext} from './account-context.mjs';
+import * as vaultFiles from './vault-files.mjs';
 
 const cookieNames=new Set(['sessionid','sessionid_sign','device_t','csrftoken']);
 const domains=new Set(['tradingview.com','www.tradingview.com','cn.tradingview.com','auth.tradingview.com']);
@@ -24,7 +26,14 @@ function normalize(record){
   return {version:1,username:record.username,cookies,savedAt:record.savedAt};
 }
 
-export function createTradingViewSessionStore({directory=process.env.GUANLAN_TV_DIR||path.join(os.homedir(),'.guanlan-research','tradingview')}={}){
+export function createTradingViewSessionStore({directory=process.env.GUANLAN_TV_DIR||path.join(os.homedir(),'.guanlan','tradingview')}={}){
+  if(accountContext()){
+    const file=path.join(directory,'session.vault.json');let chain=Promise.resolve();
+    const run=work=>{const result=chain.catch(()=>{}).then(work);chain=result;return result;};
+    return {load:()=>run(async()=>{try{return normalize(JSON.parse(await vaultFiles.readFile(file,'utf8')));}catch(e){if(e.code==='ENOENT')return null;throw storageError();}}),
+      save:record=>run(async()=>{const value=normalize(record);await mkdir(directory,{recursive:true,mode:0o700});const temporary=`${file}.tmp`;await vaultFiles.writeFile(temporary,JSON.stringify(value),{mode:0o600});await vaultFiles.rename(temporary,file);}),
+      clear:()=>run(()=>unlink(file).catch(e=>{if(e.code!=='ENOENT')throw e;}))};
+  }
   const sessionFile=path.join(directory,'session.enc.json'),keyFile=path.join(directory,'session.key');
   let chain=Promise.resolve();
   const queued=work=>{const result=chain.catch(()=>{}).then(work);chain=result.catch(()=>{});return result;};
@@ -34,6 +43,7 @@ export function createTradingViewSessionStore({directory=process.env.GUANLAN_TV_
     await chmod(directory,0o700);
   }
   async function readPrivate(file,limit=maxBytes){
+    const linkInfo=await lstat(file);if(linkInfo.isSymbolicLink())throw storageError();
     const handle=await open(file,constants.O_RDONLY|(constants.O_NOFOLLOW||0));
     try{const info=await handle.stat();if(!info.isFile()||info.size>limit)throw storageError();await handle.chmod(0o600);return await handle.readFile();}finally{await handle.close();}
   }

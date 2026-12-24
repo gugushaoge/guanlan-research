@@ -1,6 +1,6 @@
 import {readdir} from 'node:fs/promises';
 import {spawnSync} from 'node:child_process';
-for(const directory of ['.','prototype','market-data','tests','desktop','scripts']){
+for(const directory of ['.','prototype','market-data','tests','desktop','scripts','mobile/scripts','build','prototype/locales']){
   for(const entry of await readdir(directory,{withFileTypes:true})){
     if(!entry.isFile()||! /\.(?:[cm]?js)$/.test(entry.name))continue;
     const file=`${directory}/${entry.name}`,result=spawnSync(process.execPath,['--check',file],{encoding:'utf8'});

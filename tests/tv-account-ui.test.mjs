@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 
-const source=readFileSync(new URL('../prototype/tv-account.js',import.meta.url),'utf8').replace(/import \{mountTVVerification\} from '\.\/tv-verification.js';/, '').replace(/export (?=(?:async )?function)/g,'');
+const source=readFileSync(new URL('../prototype/tv-account.js',import.meta.url),'utf8').replace(/import \{mountMobileTVAccount\} from '\.\/mobile-tv-account.js';/, '').replace(/import \{mountTVVerification\} from '\.\/tv-verification.js';/, '').replace(/export (?=(?:async )?function)/g,'');
 const deferred=()=>{let resolve;const promise=new Promise(r=>{resolve=r;});return {promise,resolve};};
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 class TVElement extends EventTarget{

@@ -1,75 +1,78 @@
-# 观澜 Guanlan Research
+# 观澜 / Guanlan Lab
 
-面向个人的多市场看盘、技术分析、笔记和 AI 研究终端。支持 macOS、Windows 本地应用，以及部署到个人服务器的 Web 版。项目自身代码采用 [MIT 许可证](LICENSE)，第三方依赖保留各自许可证及署名，详见 [第三方声明](THIRD_PARTY_NOTICES.md)。
+> [个人实验版 1.0.2-lab.5](docs/LAB.md) · 基于作者 v1.0.1。以下下载与移动端安装说明属于上游原版。
 
-[下载桌面版](https://github.com/Felix-Theodore-Zeng/guanlan-research/releases) · [更新记录](CHANGELOG.md) · [部署 Web 版](docs/web-deployment.md) · [桌面构建](docs/desktop-build.md) · [个人同步](docs/personal-sync.md)
+## 使用这个分支
+
+这个仓库中的源码为独立研究版，延续作者的 MIT 许可及署名。首次启动使用空白资料目录。已有旧版资料保留在原处，旧格式没有自动迁移入口。
+
+* **A 股** 打开国内研究台。独立设置涨跌颜色、查看行情来源、模拟持仓成本或回放事件。
+* **海外市场** 按美股、港股、商品、外汇或加密资产筛选，点击品种进入当前图表。个人自选仍能保留不同市场的品种。
+* 使用 Node.js 24，在仓库根目录依次运行 `npm ci --ignore-scripts`、`npm run build`、`npm start`。按终端给出的本机地址访问。
+* [版本、数据边界与自测](docs/LAB.md) · [原作者与上游源码](https://github.com/Felix-Theodore-Zeng/Guanlan/tree/v1.0.1) · [许可证](LICENSE)
+
+## 上游项目说明
+
+个人多市场看盘、技术分析和 AI 投研工具。macOS、Windows、iOS、Android 和 Web 共用行情、图表、账户与同步逻辑；移动端能够独立运行。
+
+[English](README.en.md) · [完整使用说明](docs/MANUAL.zh-CN.md) · [作者原版 1.0.1](https://github.com/Felix-Theodore-Zeng/Guanlan/releases/tag/v1.0.1) · [构建说明](docs/BUILD.md) · [iOS 安装与自动续签](docs/IOS-SIDESTORE.zh-CN.md)
+
+1.0.1 在 1.0.0 基础上新增图表指标跨设备同步（设置 > 同步中可关闭），并重建所有安装包；Android 改用新发布密钥签名，升级须先卸载旧版。详见 [更新日志](CHANGELOG.md)、[发布包与源码对应关系](docs/RELEASE-SOURCES.md) 和[验证记录](docs/VALIDATION.md)。
 
 ## 功能
 
-- 单图、双图、四图并列看盘，独立品种和周期、十字光标同步。支持直接按名称、代码片段或近似拼写查询 TradingView、Binance、Yahoo 的真实品种，按来源及类别筛选，不限于预置列表。
-- 同图叠加任意受支持标的的收盘价折线，主图保留蜡烛、指标、绘图和价格轴；叠加线按可见起点的相对涨跌缩放到主图基准。
-- 110 种绘图及分析工具，含圆弧、斐波那契、ABC 等形态、测量、内容卡片、价格告警和 AI 区间分析；支持锚点编辑、样式、对象树、磁吸、Shift 对齐、锁定、隐藏、撤销与重做。
-- 面板开闭、拖动调整尺寸及布局保存；亮色、暗色、跟随系统和自定义颜色。
-- Binance、TradingView、Yahoo Finance、Eastmoney 真实行情；失败显示错误，不生成模拟行情。每张图标注来源、时间与源声明的延迟。
-- 向左拖动接近历史边界时自动请求更早 K 线，也可手动补载；保留视野与绘图，合并去重并写入离线缓存。
-- TradingView 官方账户登录及二次验证，本地加密保存会话、重启恢复并核验、退出清除。桌面版使用独立验证窗口；配置 Chromium 的个人 Web 服务器可在网页内操作二次验证页面。
-- 自定义第三方 REST 数据源配置、标的映射和真实请求验证。
-- AI 研究支持正式 Codex / Antigravity CLI，以及 OpenAI Responses / Chat Completions 兼容 API；结果可保存为笔记。
-- 在图上点击两个时间点发起 AI 区间分析，只提交选区内已加载的真实行情、来源和统计；研究结果及选区可保存到笔记。
-- 绘图、图片和笔记使用 IndexedDB 离线保存，联网补传；按对象版本处理冲突，支持另存副本。
-- 个人 Web 账户登录、HttpOnly 会话、退出撤销、服务重启恢复；登录后自动连接服务器同步。
+- **真实行情与搜索**：TradingView、Binance、Yahoo Finance、东方财富，以及可配置的第三方 HTTP 行情与远程品种搜索。可用市场、周期、历史深度和实时权限取决于数据源。
+- **多图与叠加**：桌面最多四图；普通手机单图，平板和折叠展开最多双图。主图保留蜡烛，其他品种用实线叠加，可复用均线设置；单双图切换保留缩放和配置。
+- **技术分析**：趋势线、斐波那契、江恩、形态、弧线、文字、图片、表格、测量、成交量分布与 TPO 等绘图；指标、回放、对象树、收藏工具、撤销重做。图表引擎基于开源 [Vela](https://velacharts.dev)。
+- **可配置交互**：鼠标锚点缩放、缩放步长、全局动画、附属指标高度、面板开闭和尺寸、布局保存；移动端按屏幕形态自动启用绘图。
+- **统一价格口径**：数据源原口径、不复权、前复权及高级后复权；事件标记；涨跌额和涨跌幅可选择数据源或前一交易日日 K 收盘价。
+- **AI 投研**：ChatGPT 官方账户授权，或 OpenAI / Gemini / DeepSeek / 第三方 API。区间分析检索、读取新闻原文，校验发布时间与引用后标记到图上。
+- **账户与同步**：首次启动创建账户；按账户加密保存；恢复密钥；5/15/30/60 分钟或永不自动锁定。支持离线保存、个人服务器、WebDAV；桌面和 Web 还支持 S3 / R2，冲突保留供选择。
+- **个性化**：简体中文 / English / 跟随系统；亮色、暗色、跟随系统和自定义颜色。
 
-应用布局参考 EzyView，绘图工具对照 DMCharts，账户与 AI 接入参考修复版 OpenChart 后独立实现。图表引擎使用 Vela 0.11.0，并保留可见署名。没有包含这些产品的账户、安装包或未确认许可的私有应用源码。
+## 开始使用
 
-0.8.0 新增[数据源品种搜索](docs/symbol-search.md)，主图与叠加窗口均可使用。任意标的叠加、历史补载和 AI 区间分析适用于 macOS、Windows 与 Web。操作步骤见 [看盘与区间研究](docs/web-analysis-update.md)，下载及更新方式见 [桌面版说明](docs/desktop-build.md)。
+从 [Releases](https://github.com/Felix-Theodore-Zeng/Guanlan/releases) 下载适合设备的包。分发包不含预设账户、行情登录或 AI 密钥。第一次启动设置自己的用户名、密码，并保存恢复文件。
 
-## 本地启动
+macOS 包分别提供 Apple Silicon 和 Intel 版本；Windows 提供安装版、免安装版和 ZIP。Android 为签名 release APK。iOS IPA 未包含 Apple 分发签名，需要自行签名后安装；它不能直接安装到模拟器。macOS 未公证，Windows 未使用商业代码签名证书。
 
-桌面应用内置运行环境，无需另装 Node/npm。源码运行需要 Node.js 24 或更新版本：
+本地 Web：
 
 ```sh
 npm ci
 npm run build
 npm start
+# 浏览器打开 http://127.0.0.1:4173
 ```
 
-打开 `http://127.0.0.1:4173/`。Mac 也可使用 `启动研究终端.command`。直接打开生成的单文件 HTML 不会启动后端，不能代替完整运行方式。
+需要 Node.js 24 或更新版本。个人服务器部署、账户同步、TV 二次验证和远程 AI 授权步骤见[使用说明](docs/MANUAL.zh-CN.md)及[部署与构建](docs/BUILD.md)。
 
-## 个人服务器
+## 数据与能力边界
 
-Web 版采用单个个人账户，不提供公共注册、多租户或计费功能。配置 HTTPS 反向代理后，设置账户：
+免费数据不等于所有市场实时或无限历史。程序显示来源、延迟和错误，不用模拟数据补齐缺口。复权目前处理股本变化，不包含现金分红、配股或分拆。成交量分布和 TPO 使用可用 K 线估算，并标明估算口径。告警依赖执行端保持运行；移动系统挂起 App 后不保证持续监控。当前版本不提交实盘订单。
 
-```sh
-# 交互输入，密码不会进入命令历史；终端须支持 read -s。
-read -s -p 'Web password: ' GUANLAN_SETUP_PASSWORD
-printf '%s' "$GUANLAN_SETUP_PASSWORD" | npm run web:account -- --username=owner
-unset GUANLAN_SETUP_PASSWORD
-GUANLAN_WEB_ORIGIN=https://research.example.com npm start
-```
+本地和同步数据使用 Argon2id 与 AES-256-GCM。未宣称实现 ML-KEM 等后量子公钥协议；个人服务器解锁运行期间能够处理解密后的账户资料。完整边界见[账户与隐私说明](docs/MANUAL.zh-CN.md#账户与数据保护)。
 
-完整的非 root 运行、systemd、Nginx、配置路径和升级说明见 [Web 部署](docs/web-deployment.md)。未设置 `GUANLAN_WEB_ORIGIN` 时仍为仅监听本机的桌面/源码模式；公网部署必须启用 Web 认证。
-
-服务器只保存自己的账户和资料。网页 AI CLI 运行在服务器上，不能直接控制访问者电脑里的软件；也可配置模型 API。桌面版本可以使用本机 CLI。TradingView 身份与研究终端网页登录是两个独立账户；新安装均不附带预置 TV 登录。
-
-## 验证与边界
+## 开发
 
 ```sh
+npm run build
 npm run check
 npm test
-npm run build
 ```
 
-测试覆盖行情校验、绘图扩展、保存恢复、同步冲突、TV 登录生命周期、AI 接口、Web 登录/退出/限流和跨站拒绝。桌面版已经执行真实启动、行情与持久化检查；Intel Mac 包通过 Rosetta 验证。测试报告中的个人账户记录不随公开仓库发布。
+[开发交接](docs/HANDOFF.md) · [交接 Prompt](docs/HANDOFF-PROMPT.md) · [第三方许可](THIRD_PARTY_NOTICES.md)
 
-- 当前以看盘与研究为主，尚未接入交易下单。
-- 行情约 30 秒轮询，来源可能延迟或限制历史深度，不等于逐笔实时推送。历史每批请求 500 根、每图最多 50,000 根；免费源的分钟历史和账户权限限制仍然适用。
-- TradingView 登录不自动增加交易所行情权限；已验证 Basic 免费账户，未验证付费交易所订阅。网页内二次验证通道已测试，完整账户验证码流程仍需使用者本人完成。
-- 叠加线未做跨币种汇率换算；主图价格轴不表示叠加品种的原始价格，不同品种的交易时段和历史覆盖可能不同。
-- AI 需要使用者自己的 CLI 登录或 API 配置。超过 800 根的研究选区会聚合后提交，并标明粒度；当前未实现自动新闻检索或定时 AI 研究。
-- 成交量分布基于 OHLCV 估算，不能当作逐笔分价成交。细周期历史不足时 TPO 会拒绝计算。
-- 内容卡片暂不进入图表引擎的 Canvas 图片导出。
-- 告警依赖服务常驻；当前没有外部消息推送。
-- Android APK、完整折叠屏/iPad 真机验收尚未完成。
-- Mac 分发包尚未公证，Windows 尚未代码签名。
+## 写在最后
 
-更多说明：[行情来源](docs/market-data-verification.md)、[TradingView](docs/tradingview-account.md)、[AI](docs/ai-integration.md)、[第三方数据接口](docs/custom-data-sources.md)、[技术分析工具](docs/vela-analysis-tools.md)。
+虽然我开发了观澜，为一些初入市场，对其感兴趣的人提供一个免费的研究终端。
+但我强烈建议，如果你的投资额度达到50000cny/8000美金以上，请直接花钱订阅tv等付费软件。
+这些软件由大型平台维护，其有能力响应各大市场最新的数据处理方法，政策，作出快速更新。
+而开源项目受制于维护资源，很有可能会有更新延迟，数据源的稳定性也得不到保障。
+在一定的情况下可能会导致你发生市场误判，带来损失。
+免费的东西，他的价格早在其他地方标好了。
+对于任何你将要使用的开源项目，除非你本人也愿意加入对该项目进行长期维护，否则不要依赖于它。
+
+## 许可
+
+MIT，见 [LICENSE](LICENSE)。依赖及图表引擎保留各自版权、许可和署名；不包含 DMCharts、EzyView 或 OpenChart 的私有资源。

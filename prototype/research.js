@@ -1,3 +1,4 @@
+import {normalizeTimeframe,TIMEFRAMES,timeframeLabel} from './timeframes.js';
 import { ASSETS, formatPrice, getSnapshot, formatTime } from './data.js';
 
 export const RESEARCH_PROMPTS = ['计算当前图表统计'];
@@ -9,16 +10,12 @@ function researchAssets(values) {
 }
 
 function researchTimeframe(value) {
-  const text = typeof value === 'string' ? value.trim() : '';
-  if (text === '1M') return text;
-  const match = /^(\d+)([smhdw])$/i.exec(text);
-  return match && Number(match[1]) > 0 ? text : '1h';
+  const normalized=normalizeTimeframe(typeof value==='string'?value.trim():'');
+  return TIMEFRAMES.includes(normalized)?normalized:'1h';
 }
-
 function researchIntervalLabel(timeframe) {
-  if (timeframe === '1M') return '30 日 K 线';
-  const [, count, unit] = /^(\d+)([smhdw])$/i.exec(timeframe);
-  return `${Number(count)} ${{ s: '秒', m: '分钟', h: '小时', d: '日', w: '周' }[unit.toLowerCase()]} K 线`;
+  const [,count,unit]=/^(\d+)(m|H|D|W|M)$/.exec(timeframeLabel(timeframe));
+  return `${count} ${{m:'分钟',H:'小时',D:'日',W:'周',M:'月'}[unit]} K 线`;
 }
 
 function researchTimeLabel(time) {

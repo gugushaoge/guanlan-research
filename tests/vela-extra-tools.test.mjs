@@ -5,7 +5,7 @@ import {
 } from '@luxalgo/vela/plugin';
 import { deserializeDrawing } from '@luxalgo/vela';
 import {
-  registerExtraDrawingTools, EXTRA_TOOL_CATALOG, UNIMPLEMENTED_TOOLS,
+  registerExtraDrawingTools, EXTRA_TOOL_CATALOG,
   evaluateForecast, snapshotBars, makeGhostBars,
 } from '../prototype/vela-extra-tools.js';
 
@@ -28,7 +28,7 @@ const numbersAreFinite = (value) => typeof value === 'number'
   : value && typeof value === 'object' ? Object.values(value).every(numbersAreFinite) : true;
 registerExtraDrawingTools();
 
-test('registration is complete, unique, idempotent, and excludes unimplemented tools', () => {
+test('registration is complete, unique, idempotent,', () => {
   const before = drawingTypes().length;
   registerExtraDrawingTools();
   assert.equal(drawingTypes().length, before);
@@ -36,7 +36,6 @@ test('registration is complete, unique, idempotent, and excludes unimplemented t
   assert.equal(new Set(EXTRA_TOOL_CATALOG.map((tool) => tool.type)).size, 21);
   const registered = new Set(drawingTypes().map((tool) => tool.type));
   for (const tool of EXTRA_TOOL_CATALOG) assert(registered.has(tool.type), tool.type);
-  for (const tool of UNIMPLEMENTED_TOOLS) assert(!registered.has(tool.type), tool.type);
 });
 
 for (const { type } of EXTRA_TOOL_CATALOG) {
@@ -181,7 +180,7 @@ test('ghost feed is deterministic, bounded, visibly synthetic, and preserves OHL
 });
 
 test('exported catalog entries cannot be mutated through a frozen array', () => {
-  for (const catalog of [EXTRA_TOOL_CATALOG, UNIMPLEMENTED_TOOLS]) {
+  for (const catalog of [EXTRA_TOOL_CATALOG]) {
     assert(Object.isFrozen(catalog));
     for (const entry of catalog) assert(Object.isFrozen(entry));
     const original = catalog[0].type;

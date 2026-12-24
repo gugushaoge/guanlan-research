@@ -1,6 +1,8 @@
-.wl-managed.app-shell{grid-template-columns:var(--wl-nav-width,174px) minmax(0,1fr);min-height:0}
-.wl-managed .terminal{grid-column:2;grid-row:1;min-height:0}
-.wl-managed .navigation{grid-column:1;grid-row:1;position:relative;min-width:0;overflow-y:auto;overflow-x:hidden}
+.wl-managed.app-shell{grid-template-columns:var(--wl-rail-left,0px) var(--wl-nav-width,174px) minmax(0,1fr) var(--wl-rail-right,0px);min-height:0}
+.wl-managed>.wl-rail-left{grid-column:1;grid-row:1}
+.wl-managed>.wl-rail-right{grid-column:4;grid-row:1}
+.wl-managed .terminal{grid-column:3;grid-row:1;min-height:0}
+.wl-managed .navigation{grid-column:2;grid-row:1;position:relative;min-width:0;overflow-y:auto;overflow-x:hidden}
 .wl-managed .market-ribbon{position:relative;padding-right:22px}
 .wl-managed .chart-stage{min-height:0}
 .wl-managed .chart-grid{position:relative;grid-template-columns:var(--wl-grid-columns,minmax(0,1fr));grid-template-rows:var(--wl-grid-rows,minmax(0,1fr))}
@@ -67,9 +69,150 @@
 .wl-managed.wl-mobile .chart-grid{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:repeat(4,minmax(0,1fr))}
 .wl-managed.wl-mobile .chart-grid[data-wl-count="2"]{grid-template-rows:repeat(2,minmax(0,1fr))}
 .wl-managed.wl-mobile .chart-grid[data-wl-count="1"]{grid-template-rows:minmax(0,1fr)}
+.chart-grid.layout-3>article.chart-card:nth-of-type(3){grid-column:1/-1}
+.chart-grid[data-wl-count="3"]>.wl-resize-gridX{bottom:calc(100% - var(--wl-grid-y,50%))}
+.wl-managed.wl-mobile .chart-grid[data-wl-count="3"]{grid-template-rows:repeat(3,minmax(0,1fr))}
+.chart-empty{grid-column:1/-1;grid-row:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:var(--bg);color:var(--muted)}
 .wl-managed.wl-mobile .research-sidebar:not([hidden]){height:var(--wl-mobile-sidebar-height,600px);width:100%;min-height:0;flex:none}
 .wl-managed.wl-mobile .ai-panel{height:auto;min-height:0;flex:1}
 .wl-managed.wl-mobile .watchlist{border-right:0}
 .wl-managed.wl-mobile .wl-manager-button{padding:3px 6px;font-size:10px}
 @media(max-width:520px){.wl-managed .workspace-actions{gap:3px}.wl-managed .demo-badge{display:none}.wl-managed .bottom-tabs{gap:8px}.wl-managed .bottom-tabs>.wl-panel-close{width:20px}.wl-managed .watchlist>header,.wl-managed .ai-panel>header{padding-right:6px}}
 @media(prefers-reduced-motion:reduce){.wl-separator:after{transition:none}}
+.wl-rail{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none;width:38px;min-height:0;padding:8px 0;background:var(--surface)}
+.wl-rail-left{border-right:1px solid var(--line-soft)}
+.wl-rail-right{border-left:1px solid var(--line)}
+.wl-rail-button{display:flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border:0;border-radius:5px;color:var(--muted);background:transparent;cursor:pointer}
+.wl-rail-button:hover{color:var(--text);background:var(--raised)}
+.wl-rail-button[aria-pressed=true]{color:var(--mint);background:var(--mint-bg)}
+.wl-rail-button:focus-visible{outline:1px solid var(--mint);outline-offset:1px}
+.wl-managed.wl-mobile .wl-rail,body.tv-mobile .wl-rail{display:none}
+
+/* Desktop compact view. Keep the classic layout and mobile navigation intact. */
+.navigation .brand-mark{color:var(--mint);box-shadow:none;background:none}
+.navigation .brand-mark svg{width:38px;height:38px}
+#compact-mode{font-size:12px;padding:5px 9px;border-radius:8px}
+#compact-mode[aria-pressed=true],.wl-compact .studio-action[aria-pressed=true]{color:var(--mint);background:var(--mint-bg)}
+.app-shell:not(.wl-compact) .studio-action,body.tv-mobile #compact-mode{display:none!important}
+@media(max-width:800px){#compact-mode{display:none}}
+.wl-compact .wl-rail-left,.wl-compact .navigation>.wl-close-corner,.wl-compact .profile,.wl-compact #toggle-right{display:none}
+.wl-compact .navigation{padding-top:12px;border:0;background:var(--surface)}
+.wl-compact .navigation .brand{margin-bottom:25px}
+.wl-compact .navigation .nav-item{border-radius:12px;margin-bottom:12px}
+.wl-compact .navigation .nav-item svg{width:20px;height:20px}
+.wl-compact .navigation .nav-bottom{margin-top:auto}
+.wl-compact .wl-rail-right{border:0;padding-top:14px;gap:14px}
+.wl-compact .workspace-header,.wl-compact .chart-toolbar{height:46px;border:0;background:var(--surface);padding:0 12px}
+.wl-compact .workspace-actions{gap:8px}
+.wl-compact .workspace-actions :is(.demo-badge,.refresh-select,.wl-manager-button){border:0;background:transparent;color:var(--muted)}
+.wl-compact .workspace-actions button:hover,.wl-compact .chart-toolbar button:hover{background:var(--raised);color:var(--text)}
+.wl-compact .workspace-tab{border:0;padding:0 14px;height:32px;align-self:center;border-radius:8px}
+.wl-compact .workspace-tab.active{color:var(--text);background:var(--raised);box-shadow:none}
+.wl-compact .workspace-tab.active:after,.wl-compact .tab-sub{display:none}
+.wl-compact .market-ribbon{height:58px;border:0;padding:0 8px;background:var(--bg)}
+.wl-compact .market-tile{padding:0 12px;border:0;display:grid;grid-template-columns:minmax(0,1fr) 48px;align-content:center;column-gap:6px;row-gap:1px}
+.wl-compact .tile-top{font-size:11px;color:var(--muted);margin:0;grid-column:1}
+.wl-compact .tile-code{display:none}
+.wl-compact .tile-value{grid-column:1;margin:0;font:600 15px/20px var(--font);font-variant-numeric:tabular-nums;gap:8px}
+.wl-compact .tile-change{font:500 11px var(--font)}
+.wl-compact .market-tile .tile-sparkline{position:static;grid-row:1/3;grid-column:2;align-self:center;width:46px;opacity:.92}
+.wl-compact .toolbar-button{border-radius:7px;padding:6px 8px}
+.wl-compact #active-source{background:transparent;border:0;color:var(--muted)}
+.wl-compact .chart-grid{background:var(--line-soft)}
+.wl-compact .chart-grid .chart-card{border:0;box-shadow:none;outline-offset:-2px}
+.wl-compact .chart-grid .chart-card.selected:after{display:none}
+/* Keep price and provenance clear of the plotted candles. */
+.wl-compact .chart-card .chart-tv-overlay{
+  position:relative;inset:auto;order:-1;flex:none;width:100%;max-width:none;
+  padding:9px 14px 5px;gap:0;pointer-events:auto;background:var(--bg)
+}
+.wl-compact .selected .chart-tv-overlay{background:linear-gradient(100deg,color-mix(in srgb,var(--mint) 10%,var(--bg)),var(--bg) 85%)}
+.wl-compact .selected .chart-tv-overlay:before{content:"";position:absolute;left:0;top:13px;width:3px;height:20px;background:var(--mint);border-radius:0 3px 3px 0}
+.wl-compact .chart-tv-overlay .chart-card-head{display:flex;flex-wrap:nowrap;flex:1;gap:7px;align-items:center;padding:0;min-height:28px;backdrop-filter:none;background:none}
+.wl-compact .chart-tv-overlay .chart-head-right{background:transparent}
+.wl-compact .chart-tv-overlay .chart-head-right button{width:26px;height:28px}
+.wl-compact .chart-card-head .asset-title{min-width:0;overflow:hidden}
+.wl-compact .chart-tv-overlay .asset-title strong{font:600 14px var(--font)}
+.wl-compact .asset-title small,.wl-compact .chart-card-head>.asset-icon{display:none}
+.wl-compact .chart-card-head .chart-period{border:0;padding:0;font:500 11px var(--font);color:var(--dim)}
+.wl-compact .chart-card-head .chart-quote{display:inline-flex;order:1;margin:0 0 0 auto;min-width:0;flex:none;gap:6px;font-variant-numeric:tabular-nums}
+.wl-compact .chart-quote strong{font:600 18px/1.3 var(--font);letter-spacing:-.3px}
+.wl-compact .chart-quote span{font:500 12px var(--font)}
+.wl-compact .chart-card-head .chart-more-btn{order:2}
+.wl-compact .chart-card-head .chart-remove-btn{order:3}
+.wl-compact .chart-card .chart-ohlcv{display:none}
+.wl-compact .chart-card.reading-candle.has-ohlcv .chart-ohlcv{display:flex;position:absolute;left:0;top:calc(100% + 24px);z-index:1;padding:3px 6px;border-radius:5px;margin:0;background:color-mix(in srgb,var(--bg) 88%,transparent);pointer-events:none}
+.wl-compact .chart-tv-overlay .card-data-detail{padding:0;line-height:18px;color:var(--dim);background:none}
+.wl-compact .chart-tv-overlay .card-data-detail:hover{color:var(--text)}
+.wl-compact:not(.show-chart-tools) .vela-widget-topbar,.wl-compact .chart-card:not(.selected) .vela-widget-topbar{display:none!important}
+.wl-compact .chart-grid .chart-card .chart-bottom-actions{left:12px}
+.wl-compact:has(#studio-draw[aria-pressed=true]) .chart-grid .chart-card.selected .chart-bottom-actions{left:58px}
+@media (hover:hover) and (pointer:fine) {
+  .wl-compact .chart-card:not(:hover):not(:focus-within) :is(.chart-bottom-actions,.chart-remove-btn){opacity:0}
+  .wl-compact .chart-card .chart-bottom-actions,.wl-compact .chart-remove-btn{transition:opacity .14s}
+}
+@container plot-label (max-width:480px) {
+  .wl-compact .chart-card-head .asset-title .muted,.wl-compact .chart-head-right [data-card-compare]{display:none}
+  .wl-compact .chart-tv-overlay .chart-card-head{max-width:calc(100% - 54px)}
+  .wl-compact .chart-quote strong{font-size:16px}
+}
+@container plot-label (max-width:340px) {
+  .wl-compact .chart-quote>span,.wl-compact .chart-card-head .chart-period{display:none}
+  .wl-compact .chart-tv-overlay .chart-card-head{gap:3px}
+  .wl-compact .chart-quote strong{font-size:14px}
+}
+@container plot-label (max-width:255px) {
+  .wl-compact .chart-card .chart-quote{display:none}
+  .wl-compact .chart-tv-overlay .chart-card-head{max-width:calc(100% - 28px)}
+  .wl-compact .chart-head-right [data-chart-card]{display:none}
+}
+.wl-compact .research-sidebar,.wl-compact .watchlist,.wl-compact .watchlist-labels,.wl-compact .watchlist-foot,.wl-compact .chart-footer,.wl-compact .statusbar{border:0;background:var(--surface)}
+.wl-compact .watchlist>header{height:48px;padding:0 10px 0 14px}
+.wl-compact .watchlist-tabs{padding:0 12px 8px;gap:6px}
+.wl-compact .watchlist-tabs .watch-tab-circle:not(.active){border-color:transparent;background:none;color:var(--muted)}
+.wl-compact .watchlist .watch-row{height:44px;border:0;background:transparent;--wl-fs:12px}
+body:not(.watch-ext-on):not(.watch-cap-on) .wl-compact .watchlist :is(.watchlist-labels,.watch-row){
+  --wl-c-price:26cqi;--wl-c-chg:21cqi;--wl-fs:13px;column-gap:8px;padding-inline:12px
+}
+@container watchlist (min-width:300px){
+  body:not(.tv-mobile,.watch-ext-on,.watch-cap-on) .wl-compact .watchlist .watch-row .watch-asset .asset-icon{display:grid;width:22px;height:22px;flex:none}
+  .wl-compact .watchlist .watch-asset{gap:5px}
+}
+.wl-compact .watchlist .watch-row:hover{background:var(--raised)}
+.wl-compact .watchlist :is(.watch-price,.watch-change){font-family:var(--font);font-weight:500}
+.wl-compact .watchlist .watch-asset strong{font-weight:600}
+.wl-compact .watchlist .watch-asset small{font-size:10px;margin-top:3px}
+.wl-compact .watchlist .watch-detail{background:var(--surface)}
+.wl-compact .statusbar{height:25px}
+.wl-compact .chart-footer{height:32px;padding-left:14px}
+@media(max-width:1320px){
+  .wl-compact .market-tile{grid-template-columns:1fr}
+  .wl-compact .market-tile .tile-sparkline{display:none}
+  .wl-compact .chart-toolbar{gap:2px;padding:0 6px}
+  .wl-compact .chart-toolbar .toolbar-button{padding:6px}
+  .wl-compact .chart-toolbar .toolbar-button:not(.studio-action):not(#layout-button)>span:not([data-icon]){position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+}
+@media(max-width:1120px){
+  .wl-compact .workspace-actions{gap:3px}
+  .wl-compact .workspace-actions #web-logout{max-width:80px;overflow:hidden;text-overflow:ellipsis}
+  .wl-compact .chart-toolbar .studio-action [data-icon],.wl-compact .toolbar-separator{display:none}
+  .wl-compact #active-source{max-width:102px!important}
+}
+@media(max-width:1580px){
+  :lang(en) .wl-compact .chart-toolbar{padding-inline:6px;gap:2px}
+  :lang(en) .wl-compact .chart-toolbar .toolbar-button{padding-inline:5px;font-size:12px}
+  :lang(en) .wl-compact .chart-toolbar #active-source{max-width:120px!important}
+  :lang(en) .wl-compact .chart-toolbar .intervals{flex:none}
+}
+@media(max-width:1050px){
+  .wl-compact .market-tile:nth-child(n+5){display:none}
+  .wl-compact .chart-toolbar{flex-wrap:wrap;height:auto;min-height:44px;padding-block:4px}
+  .wl-compact .workspace-tabs{min-width:0;overflow:auto;scrollbar-width:none}
+  .wl-compact .workspace-actions{max-width:75%}
+}
+@media(min-width:1600px){
+  .wl-compact .chart-tv-overlay .chart-quote strong{font-size:20px}
+  .wl-compact .chart-card .chart-tv-overlay{padding:12px 18px 8px}
+  .wl-compact .chart-tv-overlay .card-data-detail{font-size:12px}
+  .wl-compact .chart-tv-overlay .asset-title strong{font-size:15px}
+}

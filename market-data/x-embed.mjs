@@ -7,14 +7,14 @@ export function normalizeXPostURL(input) {
   if(!match)throw new MarketError('INVALID_POST_URL','链接必须指向数字 ID 的单条公开帖子',400);
   return `https://twitter.com/${match[1]||'i/web'}/status/${match[2]}`;
 }
-export async function fetchXPost(input) {
+export async function fetchXPost(input,{fetcher=fetch,signal}={}) {
   const url=normalizeXPostURL(input);
   const params=new URLSearchParams({url,omit_script:'1',dnt:'1',theme:'dark',lang:'zh-cn'});
   let endpoint=new URL(`https://publish.twitter.com/oembed?${params}`),data;
   // Twitter currently redirects its official endpoint to publish.x.com. Follow
   // only those two fixed HTTPS oEmbed hosts; never follow an arbitrary location.
   for(let redirects=0;redirects<3;redirects++){
-    let response;try{response=await fetch(endpoint,{redirect:'manual',signal:AbortSignal.timeout(12000),headers:{Accept:'application/json','User-Agent':'Mozilla/5.0'}});}catch{throw new MarketError('POST_NETWORK','X 官方引用接口连接失败或超时');}
+    let response;try{response=await fetcher(endpoint,{redirect:'manual',signal:signal?AbortSignal.any([signal,AbortSignal.timeout(12000)]):AbortSignal.timeout(12000),maxBytes:200000,headers:{Accept:'application/json','User-Agent':'Mozilla/5.0'}});}catch{throw new MarketError('POST_NETWORK','X 官方引用接口连接失败或超时');}
     if([301,302,303,307,308].includes(response.status)){
       const target=new URL(response.headers.get('location')||'',endpoint);
       if(target.protocol!=='https:'||!['publish.twitter.com','publish.x.com'].includes(target.hostname)||target.pathname!=='/oembed'||target.username||target.password||target.port)throw new MarketError('POST_REDIRECT','X 引用接口重定向到不受支持的地址');

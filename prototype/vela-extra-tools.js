@@ -15,7 +15,7 @@ const ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 const basicStyle = { lineColor: DEFAULT_COLOR, lineWidth: 2, lineStyle: 'solid', fillColor: '#5b8ff9', fillOpacity: 0.12 };
 const line = (from, to, extra = {}) => ({ kind: 'line', from, to, ...extra });
 const path = (points, extra = {}) => ({ kind: 'path', points, ...extra });
-const text = (at, value, extra = {}) => ({ kind: 'text', at, text: String(value), size: 12, align: 'center', baseline: 'middle', halo: true, ...extra });
+const text = (at, value, extra = {}) => ({ kind: 'text', at, text: globalThis.guanlanTranslate?.(String(value)) ?? String(value), size: 12, align: 'center', baseline: 'middle', halo: true, ...extra });
 const midpoint = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
 const numberField = (key, label, min, max, step = 1) => ({ path: `props.${key}`, label, kind: 'number', min, max, step });
 const boolField = (key, label) => ({ path: `props.${key}`, label, kind: 'boolean' });
@@ -399,18 +399,6 @@ export const EXTRA_TOOL_CATALOG = Object.freeze([
   ...definitions.map(({ type, label, group, placementHint }) => Object.freeze({ type, label, labelZh: label, group, placementHint, implementation: 'independent-plugin' })),
   ...nativeExtras.map((tool) => Object.freeze({ ...tool, labelZh: tool.label, implementation: 'native-behavior-extension' })),
 ]);
-
-export const UNIMPLEMENTED_TOOLS = Object.freeze([
-  { type: 'projection', reason: 'DM的投影几何规范尚未与公开定义确认，不能用另一种工具冒充。' },
-  { type: 'anchoredvp', reason: '需要明确成交量分价来源和持续更新语义。' },
-  { type: 'fixedrangetpo', reason: '需要TPO时段、价格分箱、历史粒度和会话规则。' },
-  { type: 'anchoredtext', reason: '需要固定屏幕坐标的放置、拖动和保存交互。' },
-  { type: 'anchorednote', reason: '需要固定屏幕坐标的放置、拖动和保存交互。' },
-  { type: 'table', reason: '需要实际单元格编辑与行列管理，非静态文本替代。' },
-  { type: 'image', reason: '需要图片选择、资源保存和缩放编辑。' },
-  { type: 'xpost', reason: '需要外部帖子内容与可用的嵌入/离线保存机制。' },
-  { type: 'pricealert', reason: '需要告警执行与持久化，不注册只有外观的告警线。' },
-].map((tool) => Object.freeze(tool)));
 
 /** Call before constructing a workspace and before reading drawingTypes(). */
 export function registerExtraDrawingTools() {

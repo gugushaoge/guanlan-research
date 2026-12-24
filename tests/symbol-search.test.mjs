@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createSymbolSearchService,parseTradingViewSearch,parseYahooSearch} from '../market-data/search.mjs';
+import {createSymbolSearchService as createSearchService,parseTradingViewSearch,parseYahooSearch} from '../market-data/search.mjs';
 import {assetFromId} from '../prototype/market-symbols.js';
 import {symbolMatchScore} from '../prototype/symbol-matching.js';
 import {createSearchController} from '../prototype/symbol-search.js';
 import {rememberSearchAsset,ASSETS} from '../prototype/data.js';
+const createSymbolSearchService=options=>createSearchService({custom:{enabled:async()=>[]},...options});
 const pause=()=>new Promise(resolve=>setTimeout(resolve,8));
 test('TradingView search preserves exchange identity and only exposes returned futures contracts',()=>{
   const r=parseTradingViewSearch({symbols_remaining:4,symbols:[{symbol:'<em>AAPL</em>',prefix:'NASDAQ',exchange:'Nasdaq',description:'<em>Apple</em> Inc.',type:'stock',currency_code:'USD'}, {symbol:'ES',exchange:'CME_MINI',description:'S&P 500',type:'futures',contracts:[{symbol:'ES1!'},{symbol:'ESZ2026',description:'Dec 2026'}]},{symbol:'https://bad',exchange:'NASDAQ'}]});
@@ -47,4 +48,17 @@ test('selected search identity preserves display metadata and cannot replace sou
   const asset=parseYahooSearch({quotes:[{isYahooFinance:true,symbol:'MSFT',shortname:'Microsoft Corporation',quoteType:'EQUITY',exchDisp:'NASDAQ'}]}).results[0].asset;
   try{const saved=rememberSearchAsset({...asset,symbol:'BAD',sources:[{id:'bad'}]});assert.equal(saved.symbol,'MSFT');assert.equal(saved.sources[0].id,'yahoo');assert.equal(saved.name,'Microsoft Corporation');assert.equal(saved.exchange,'NASDAQ');assert.throws(()=>rememberSearchAsset({id:'bad'}));}
   finally{const i=ASSETS.findIndex(x=>x.id===asset.id);if(i>=0)ASSETS.splice(i,1);}
+});
+
+test('Eastmoney successful null rows means no matches; malformed or failed replies remain errors',async()=>{
+  const {parseEastmoneySearch}=await import('../market-data/search-core.mjs');
+  assert.deepEqual(parseEastmoneySearch({QuotationCodeTable:{Data:null,Status:0,Message:'成功',TotalCount:0}}).results,[]);
+  assert.equal(parseEastmoneySearch({QuotationCodeTable:{Status:0,TotalCount:1,Data:[{QuoteID:'1.600519',Name:'贵州茅台',MktNum:'1',SecurityTypeName:'沪A'}]}}).results[0].asset.symbol,'1.600519');
+  for(const body of [{},{QuotationCodeTable:{Data:null,Status:0,TotalCount:1}},{QuotationCodeTable:{Data:null,Status:1,TotalCount:0}},{QuotationCodeTable:{Data:null,Status:0}}])assert.throws(()=>parseEastmoneySearch(body));
+});
+
+test('CSI search uses a source-recognized name and preserves the returned market-2 index identity',async()=>{
+ let calls=0;
+ const service=createSymbolSearchService({request:async url=>{calls++;assert.equal(new URL(url).searchParams.get('input'),'中证2000');return {QuotationCodeTable:{Status:0,TotalCount:30,Data:[{QuoteID:'2.932000',Name:'中证2000',MktNum:'2',SecurityTypeName:'指数'}]}};}});
+ try{const result=await service.search({query:'csi2000',source:'eastmoney',category:'index'});assert.equal(calls,1);assert.equal(result.partial,false);assert.equal(result.results.length,1);const asset=result.results[0].asset;assert.equal(asset.symbol,'2.932000');assert.equal(asset.exchange,'CSI');assert.equal(assetFromId(asset.id).symbol,'2.932000');}finally{service.dispose();}
 });

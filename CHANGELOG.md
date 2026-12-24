@@ -1,31 +1,53 @@
-# 更新记录
+# 更新日志 / Changelog
 
-## 0.8.0 — 2026-12-05
+## 1.0.2-lab.5 · Personal preview · 2026-12-24
 
-- 选择市场与叠加窗口支持直接查询 TradingView、Binance 和 Yahoo 的真实品种，按名称、部分代码、近似拼写、来源及类别查找。
-- 候选显示原始代码、交易所及来源，选中后验证真实行情再加载。保留完整代码添加入口和本机品种搜索。
-- 已选择品种的名称、交易所等信息保存在本机，重开后继续显示。
-- 输入防抖、取消旧请求、来源错误分别显示、目录缓存及并发限制。修正 Binance 非 USDT 交易对的报价说明。
-- 340 项自动测试通过；实际搜索茅台、Apple、Microsoft、SOL 和 BNB，并完成主图、叠加及保存恢复验证。
+* Separate A shares from the international market browser. Filter listings by venue, keep mixed watchlists intact, and return to the active chart.
+* A 股独立入口与海外市场分类并列。按交易市场筛选，保留跨市场自选、工作区和原有行情来源。
+* Exercise desktop navigation on Apple silicon and under Rosetta. Check session file permissions under both common and restrictive file creation masks.
+* 核验 Apple 芯片与 Rosetta 转译下的桌面导航。补充不同文件权限环境下的会话存储检查。
 
-使用方式与范围见[品种搜索](docs/symbol-search.md)。新功能不改变交易所行情权限；第三方 REST 来源目前搜索已配置映射，不自动发现其完整目录。
+## 1.0.2-lab.4 · Personal preview · 2026-12-24
 
-## 0.7.0 — 2026-12-05
+* Differentiate a minute bar’s last price from the daily close and NAV. Label snapshots after the close and keep each date visible.
+* 区分分钟柱末价、日收盘和基金净值。盘后对照保留每条数据所属日，来源报价和盘后记录分别标示。
 
-本版将此前 Web 版的看盘与研究更新打包到 macOS 和 Windows。
+## 1.0.2-lab.3 · Personal preview · 2026-12-24
 
-- 在品种和叠加窗口输入 TradingView、Binance、Yahoo 代码，不再只限于预设标的。添加前请求真实行情验证。
-- 主图保留蜡烛、价格轴、指标和绘图，其他标的绘制收盘价折线。叠加按相对涨跌缩放，未做汇率换算。
-- 向过去拖动时自动补载更早 K 线，也可手动加载或重试。合并去重、保留视野与绘图，并写入离线缓存。
-- 新增 AI 区间分析工具，点击两个时间点调用已配置的模型，只提交选区内已加载的真实数据。结果与选区可保存到笔记，恢复旧绘图不会自动重复调用模型。
-- 个人服务器支持网页内操作 TradingView 二次验证页面，需配置沙箱 Chromium。桌面端继续使用独立验证窗口。
-- 发布 Apple Silicon / Intel Mac 的 DMG、ZIP 和 Windows x64 安装版、免安装 EXE、ZIP。运行环境随包提供，升级沿用本地资料。
-- 更新首页、桌面、同步和 AI 文档，补充分发包网站密码排查。
+* Keep the regular Tencent timeline available when fixed-price rows follow the close. Only show verified after-hours timestamps separately. The chart, replay, holdings and alert inputs stay independent.
+* 盘后记录单列。腾讯分时保留日内最多 240 个时点，未结束的分钟、盘后时点不进入图中。持仓、提醒和快讯回放不换源。
 
-验证：332 项自动测试通过；Mac arm64 和 Rosetta x64、真实 Windows 11 启动及持久化检查通过。Mac 包内完成真实行情叠加、历史补载、Codex 区间研究、笔记保存与重启恢复。详细平台验收范围见[桌面说明](docs/desktop-build.md)。
+## 1.0.2-lab.2 · Personal preview · 2026-12-24
 
-限制：免费源历史覆盖及账户权限仍适用，每图最多 50,000 根；AI 选区超过 800 根会聚合并标明粒度。没有交易下单、定时 AI 研究或 Android 发布包。Mac 未公证，Windows 未代码签名。分发包不含开发者的行情、AI 账户或个人资料。
+* Add an optional local daily chart with independently dated close checks, turnover bars, historical event replay and explicit handoff to a simulation. Show the 5% group reserve in supported local model pickers.
+* 增加盘后日线、成交额、同日归档核对、历史快讯回放与持仓试算衔接。分时参考可自由选价。接入本机用量时，模型组最低剩余达到 5% 即暂停。源码不含个人资料、行情样本或私人连接器。
 
-## 0.6.0 — 2026-12-05
+## 1.0.2-lab.1 · Personal preview · 2026-12-24
 
-首次 MIT 公开发布：多市场看盘、技术分析工具、个人笔记与离线同步、TradingView 会话保存和恢复、CLI/API AI 接入、自定义数据源、主题设置、个人 Web 账户，以及 macOS / Windows 分发包。
+* [Independent preview based on v1.0.1](docs/LAB.md). Separate desktop identity and data folder. Compare timestamped source observations without switching chart or alert inputs.
+* 个人实验分支新增同屏对照、分钟快讯复盘、本机持仓试算和明暗界面。此前设计轮次仅作归档。保留原有 MIT 声明和下方上游历史。
+
+## 1.0.1 — 2026-12-11
+
+### 新增
+- **图表指标跨设备同步。** 图表上设置的技术指标（类型、参数、显示/隐藏状态）按“品种:数据源”在设备间同步，此前只有绘图和笔记会同步。新增同步记录类型 `indicators`，Web、macOS、Windows、iOS、Android 共用同一套逻辑（`prototype/indicator-sync.js`）。
+- **同步开关。** 设置 > 同步新增“同步图表指标”，默认开启，保存在加密的账户存储中，每台设备独立。关闭后既不上传也不应用远端指标；重新开启时先应用服务器已有指标，再补传本机尚无云端记录的指标。
+
+### 行为说明
+- 只同步指标列表。指标面板高度、缩放位置、手动坐标和对比品种仍各设备独立。
+- 收到远端指标时复用现有图表，不重建图表，视口和绘图保持不变。发布前先比较内容（顺序无关），避免设备间来回覆盖。
+- 离线修改先保存在本机，联网后补传；并发修改产生冲突时只能选择“本机”或“服务器”版本，不提供另存副本。
+- 旧版服务器或旧版客户端不识别该类型时，指标留在待传队列，不影响绘图、笔记和自选列表同步。
+
+### 构建与发布
+- 所有安装包（macOS arm64/x64、Windows 安装版/便携版/ZIP、iOS 未签名 IPA 与模拟器包、Android APK）从同一份整合源码重新构建，版本号 1.0.1（Android versionCode 101）。
+- **Android 改用新的发布密钥签名**（证书 SHA-256 `cdf54bc40558d7ef44ebf423fa436ba760c64f48e941935b0868b7ecd959da4c`）。与 1.0.0 的 APK 签名不同，无法覆盖安装，须先卸载旧版（会清除本机数据，请先确认已云同步）。
+- 云端同步与 Web 须更新到本版本后才能同步指标。
+
+### 验证
+- 完整自动测试 553 项：552 通过、0 失败、1 项公网综合测试跳过。新增 `tests/indicator-sync.test.mjs`，覆盖开关、合并、跨设备编辑/清空、离线重试恢复和冲突。
+- 移动公开资源隐私审计通过；macOS 包通过隔离目录自检。
+- 未完成：Windows、Android、iOS 真机运行；图表上实时应用远端指标的多设备界面交互需用户验收。
+
+## 1.0.0
+首个正式版本。详见 GitHub Release 及 `docs/RELEASE-SOURCES.md` 中记录的 2026-12-08 / 12-09 桌面、Android、iOS 修订。

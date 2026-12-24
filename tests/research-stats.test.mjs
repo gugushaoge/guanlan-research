@@ -138,3 +138,7 @@ test('missing data never generates fallback prices; cached data remains explicit
   assert.equal(report.sources.length, 1);
   assert.equal(report.sections[1].text, '行情加载失败，未参与计算。');
 });
+
+test('research labels use the shared canonical month and year periods without confusing minutes',()=>{
+ for(const [timeframe,label]of [['1mo','1 月'],['1M','1 月'],['3mo','3 月'],['3M','3 月'],['6mo','6 月'],['6M','6 月'],['1y','12 月'],['12M','12 月'],['3d','3 日'],['3m','3 分钟']])assert(generateResearch({assets:['btc'],timeframe,snapshots:{btc:snapshot('btc')}}).summary.startsWith(label+' K 线'),timeframe);
+});

@@ -35,6 +35,18 @@ test('editing a custom endpoint revision never splices its old history into the 
   const result=await load(replacement,{force:true});assert.equal(result.bars.length,4);assert.equal(result.bars[0].open,500);
 });
 
+test('adjustment versions cannot merge old cache, quote basis or backfilled history',async t=>{
+  const {client,load,requests}=await harness(t);
+  const before=payload({count:10});before.source.priceBasis={id:'split-before',verified:true};await load(before);
+  const after=payload({count:4,offset:6,base:20});after.source.priceBasis={id:'split-after',verified:true};
+  const fresh=await load(after,{force:true});assert.equal(fresh.bars.length,4);assert.equal(fresh.bars[0].open,20);
+  const olderTask=client.loadOlderBars('spx','1h',{source:'auto'});await new Promise(r=>setImmediate(r));
+  const historical=payload({count:4,offset:-4});historical.source.priceBasis=before.source.priceBasis;
+  requests.at(-1).resolve(historical);await assert.rejects(olderTask,/口径已改变/);
+  assert.equal(client.getSnapshot('spx','1h').bars.length,4);
+  assert.notEqual(client.marketKey('spx','1h','auto','raw'),client.marketKey('spx','1h','auto','split'));
+});
+
 test('custom identities join the chart catalog; removing a source keeps an explicit unavailable identity without substituting another asset',async t=>{
   const {client}=await harness(t);
   const assets=[{id:'custom_abc_sol',name:'SOL',symbol:'SOLUSDT',decimals:4,color:'#ff00aa'}];

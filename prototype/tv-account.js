@@ -1,3 +1,4 @@
+import {mountMobileTVAccount} from './mobile-tv-account.js';
 import {mountTVVerification} from './tv-verification.js';
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function request(action,body,signal){
@@ -7,6 +8,7 @@ async function request(action,body,signal){
 }
 export async function getTVAccountStatus(){return request('status');}
 export function mountTVAccount(container,{symbol='NASDAQ:AAPL',onChanged=()=>{}}={}){
+  if(globalThis.GuanlanMobile)return mountMobileTVAccount(container,{symbol,onChanged});
   let attempt=null,timer=null,restoreTimer=null,closed=false,busy=false,verifying=false,restoreBusy=false,statusUnavailable=false,generation=0,loadSequence=0,lastStatus=null,remoteView=null;
   const controller=new AbortController();
   container.innerHTML=`<div class="settings-form"><p class="settings-hint">在 TradingView 官方页面登录。登录后点击“Copy the secret key”复制回调链接并粘贴到下方；需要二次验证时，网页版在下方显示官方验证页面，桌面版打开独立官方窗口。登录会话保存到服务所在设备，服务启动时自动恢复并核验；退出账户同时清除保存的会话。实际保存状态显示在下方。</p><p data-tv-status role="status">正在检查账户…</p><p class="settings-status" data-tv-persistence role="status"></p><div class="settings-actions"><button class="primary-button" data-tv-start>登录 TradingView</button><button class="secondary-button" data-tv-restore hidden>重试恢复与核验</button><button class="secondary-button" data-tv-logout hidden>退出账户并清除保存的会话</button></div><div data-tv-steps></div><hr/><label>验证具体品种的账户行情<input data-tv-symbol aria-label="验证品种" value="${escape(symbol)}" placeholder="NASDAQ:AAPL"/></label><p class="settings-hint">使用此账户请求该品种，不回退到匿名或其他来源。各交易所权限与延迟分别验证。</p><button class="secondary-button" data-tv-verify disabled>验证账户行情</button><div data-tv-checks role="status"></div></div>`;
