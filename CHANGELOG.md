@@ -1,5 +1,10 @@
 # 更新日志 / Changelog
 
+## 1.0.2-lab.6 · Screening fix · 2026-12-27
+
+* Retry a pending study after the chart history arrives. Keep the selected dates, unsaved edits and imported files intact. A late response cannot reopen a closed panel.
+* 筛选联动新页时，历史数据到达后自动复算待完成的结果。保留原有日期、正在编辑的参数和已导入的文件。迟到的响应不会重新打开已关闭的面板。
+
 ## 1.0.2-lab.6 · Personal preview · 2026-12-24
 
 * Open, group, pin and restore chart pages. Keep studies independent on new tabs. Choose tool shortcuts and a side or bottom panel.

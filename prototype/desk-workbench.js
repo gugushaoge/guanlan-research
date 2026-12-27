@@ -33,6 +33,9 @@ export function mountWorkbench(ctx){
     button('id="gq-cn-all"','pages',t('页面与工具','Pages and tools'),t('更多','More')));
   const title=t('选择常用工具','Choose shortcuts');
   let current='',lastContext=null,dispose=null,menuOpen=false,detached=null,domesticMode=false;
+  let strategy=null;
+  const sourceText=(c,source=c.snapshot?.source?.id||c.source)=>
+    (c.replay?t('回放','Replay')+' · ':'')+c.tf+' · '+(source==='sparkdata'?'SparkData':source||'');
   const small=()=>document.body.classList.contains('tv-mobile')||innerWidth<=800;
   const selectedPage=()=>state.workspace==='global'?state.customWorkspaces?.find(w=>w.id===state.customWorkspace):null;
   const context=()=>{
@@ -133,7 +136,6 @@ export function mountWorkbench(ctx){
     dispose?.();dispose=null;
     const c=lastContext=context(),source=c.snapshot?.source?.id||c.source;
     const asset=c.asset,caption=asset?.alias?.toUpperCase()||asset?.symbol||'';
-    const provider=source==='sparkdata'?'SparkData':source;
     const company=displayName(asset);
     const market=mainlandAsset(asset);
     drawer.dataset.cnMarket=String(market);
@@ -143,7 +145,7 @@ export function mountWorkbench(ctx){
       <nav class="gq-tabs" aria-label="${t('研究工具','Research tools')}">${tools.map(id=>toolButton(id,true)).join('')}</nav>
       ${!menuOpen&&current!=='portfolio'&&current!=='screener'?`<div class="gq-context">
         <div><b>${html(caption)}</b> <span>${html(company)}</span></div>
-        <small>${c.replay?t('回放','Replay')+' · ':''}${html(c.tf)} · ${html(provider||'')}</small>
+        <small>${html(sourceText(c))}</small>
         ${detached?`<div class="gq-detached">
           <small>${c.historical?t('历史回看 · 独立于主图','History · Separate from chart')+' · '+html(c.through):t('筛选快照 · 独立于主图','Screener snapshot · Separate from chart')}</small>
           <button data-desk-tool="screener">‹ ${t('返回筛选','Back to screen')}</button>
@@ -184,7 +186,8 @@ export function mountWorkbench(ctx){
       if(domesticMode)domesticStudies(body,c);
       else void studiesView(body,c,actions).catch(()=>{if(body.isConnected)body.textContent=t('指标暂不可用','Studies unavailable');});
     }else if(current==='strategy'){
-      dispose=strategyView(body,c,actions);
+      strategy=strategyView(body,c,actions);
+      dispose=()=>{strategy.dispose();strategy=null;};
       if(market){
         const links=make(body,'gq-button-row',
           `<button data-gq-research="factor">${t('新闻与事件因子','Event factors')}</button>
@@ -216,9 +219,13 @@ export function mountWorkbench(ctx){
        lastContext?.source!==c.source||lastContext?.replay!==c.replay)render();
   }
   function quoteChanged(){
-    if(drawer.hidden||detached||domesticMode||current!=='strategy')return;
+    if(drawer.hidden||menuOpen||detached||domesticMode||!strategy)return;
     const next=context();
-    if(!lastContext?.snapshot?.bars?.length&&next.snapshot?.bars?.length&&!drawer.contains(document.activeElement))render();
+    if(strategy.receive(next)){
+      lastContext=next;
+      const meta=drawer.querySelector('.gq-context > small');
+      if(meta)meta.textContent=sourceText(next);
+    }
   }
   on(document,'click',e=>{
     const b=e.target.closest?.('button');if(!b)return;

@@ -35,6 +35,17 @@ export function rsi(values,n) {
   });
 }
 
+// A quote tile can have only two bars cached when a chart opens. The
+// chart's later response belongs to this panel only while its scope is intact.
+// sample() still verifies the source and every linked window before use.
+export function canResumeStudy(current,next){
+  return !!current?.asset?.id && !!next?.snapshot?.bars?.length &&
+    current.snapshot!==next.snapshot && current.config===next.config &&
+    current.asset.id===next.asset?.id && current.tf===next.tf &&
+    current.source===next.source && current.replay===next.replay &&
+    current.window===next.window;
+}
+
 export function sample(context, now=Date.now()/1000) {
   const {asset,tf,snapshot:s}=context;
   if(!s||!Array.isArray(s.bars)||!s.bars.length)throw Error('EMPTY');

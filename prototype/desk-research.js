@@ -1,6 +1,6 @@
 import {accountStorage} from './account-storage.js';
 import {t,html,button,dateTime,glyph,download} from './desk-ui.js';
-import {study,parameters,defaults} from './desk-study.js';
+import {study,parameters,defaults,canResumeStudy} from './desk-study.js';
 import {runQuant} from './desk-quant.js';
 import {loadRecording} from './cn-example.js';
 import {eventInput} from './cn-recording.js';
@@ -145,7 +145,7 @@ export async function studiesView(body,c,ctx){
 // The chart owns other marks, including corporate events. Remove only this
 // panel's transient marks when the rule, active instrument or page changes.
 export function strategyView(body,c,ctx){
-  let p,marked=null;
+  let p,marked=null,waiting=false;
   function unmark(){
     const instance=marked;
     marked=null;
@@ -199,6 +199,7 @@ export function strategyView(body,c,ctx){
   }
   const render=()=>{
     unmark();
+    waiting=true;
     let result;
     try{result=study(c,p);}catch(e){
       const archive=document.querySelector('#cn-spark')?.hidden===false&&(c.domestic||c.asset?.currency==='CNY');
@@ -210,6 +211,7 @@ export function strategyView(body,c,ctx){
     if(result.required){
       host.innerHTML=`<p>${t('已收柱数','Completed bars')} ${result.available} / ${result.required}</p>`;return;
     }
+    waiting=false;
     const {bars,values,a,b,oscillator,events,groups}=result;
     const detail={
       cross:t(`快线 MA${p.fast} 穿越慢线 MA${p.slow}`,`MA${p.fast} crosses MA${p.slow}`),
@@ -250,7 +252,7 @@ export function strategyView(body,c,ctx){
       instrument:c.asset.symbol,interval:c.tf,source:c.snapshot.source.id,historical:!!c.historical,from:bars[0].time,through:bars.at(-1).time,groups,events:events.length});
   };
   function calculate(save){
-    unmark();err.textContent='';
+    waiting=false;unmark();err.textContent='';
     c=ctx.readCurrent();
     try{p=parameters({...p,...Object.fromEntries(new FormData(form))});}
     catch(e){err.textContent=hint(e);host.replaceChildren();return;}
@@ -265,7 +267,7 @@ export function strategyView(body,c,ctx){
   };
   kind.onchange=()=>{fields();calculate(false);};
   form.onsubmit=e=>{e.preventDefault();calculate(true);};
-  form.oninput=e=>{if(e.target!==kind){unmark();host.replaceChildren();err.textContent=t('参数已改，请重新计算。','Changed. Run to recalculate.');}};
+  form.oninput=e=>{if(e.target!==kind){waiting=false;unmark();host.replaceChildren();err.textContent=t('参数已改，请重新计算。','Changed. Run to recalculate.');}};
   body.querySelector('#gq-defaults').onclick=()=>{p=defaults;kind.value=p.kind;fields();calculate(true);};
   body.querySelector('#gq-sample').onclick=()=>download({version:1,symbol:'EXAMPLE',closed:true,interval:'1d',
     parameters:p,bars:Array.from({length:40},(_,i)=>({time:1700000000+i*86400,close:10+i%7}))});
@@ -316,5 +318,12 @@ export function strategyView(body,c,ctx){
     }catch(error){output.textContent=hint(error);}
   };
   fields();render();
-  return ()=>{controller.abort();unmark();};
+  return {
+    // Refresh just the result, preserving unsaved controls, imports and focus.
+    receive(next){
+      if(!waiting||controller.signal.aborted||!canResumeStudy(c,next))return false;
+      c=next;render();return true;
+    },
+    dispose(){controller.abort();unmark();}
+  };
 }

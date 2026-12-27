@@ -26,6 +26,10 @@ This independent preview extends [Guanlan v1.0.1](https://github.com/Felix-Theod
 
    点「算一算」先看独立快照。「在新页联动」会沿用品种、来源、起止时间和已收柱数，范围不齐就停算。「改用最新样本」解除范围限制。同一时段的价格仍可能被来源修订。本机归档可点「查看盘后日线」。
 
+When a linked page opens with only a few cached quotes, the result retries as chart history arrives. You can edit the parameters while waiting. Edits stay in place until you run the rule again. A different source or an incomplete date range still blocks the calculation.
+
+联动新页有时会先收到少量缓存报价。完整历史到达后，系统会按原筛选时段重算。等待期间修改的参数会保留，点击「计算并保留参数」后才重新计算。来源改变或日期范围不齐时仍会暂停。
+
 ## Reading the results · 读懂结果
 
 Daily volume and traded value are separate. Each multiple compares the last complete day with the prior five available daily bars. The pullback is relative to the highest of the last 20 closes. A missing value fails a threshold. Dates, original currencies and venues matter when comparing rows.

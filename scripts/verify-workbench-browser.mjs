@@ -11,6 +11,39 @@ assert.equal(url.hostname,'127.0.0.1');assert.equal(process.env.GUANLAN_TEST_CRE
 const output=process.env.GUANLAN_TEST_OUTPUT,results=[];
 if(output)await mkdir(output,{recursive:true});
 const browser=await chromium.launch(process.env.GUANLAN_TEST_CHROMIUM?{executablePath:process.env.GUANLAN_TEST_CHROMIUM}:{channel:'chrome'});
+// Model a two-bar quote arriving before a longer history. Keep synthetic
+// observations outside the user's chart cache, even in a disposable account.
+async function verifyStudyUpdate(page){
+  const result=await page.evaluate(async()=>{
+    const {strategyView}=await import('/desk-research.js');
+    const {sampleWindow}=await import('/desk-study.js');
+    const bars=Array.from({length:500},(_,i)=>({time:1500000000+i*86400,close:10+i%11}));
+    const base={asset:{id:'demo',symbol:'DEMO'},tf:'1d',source:'binance',config:{}};
+    const series=rows=>({assetId:'demo',timeframe:'1d',source:{id:'binance'},bars:rows});
+    const window=sampleWindow({...base,snapshot:series(bars.slice(-160))});
+    const quote={...base,window,snapshot:series(bars.slice(-2))};
+    const history={...base,window,snapshot:series(bars)};
+    function setup(){
+      const body=document.createElement('div');
+      const view=strategyView(body,quote,{readCurrent:()=>history});
+      return {body,view};
+    }
+    const auto=setup(),input=auto.body.querySelector('[name=horizon]');
+    const ready=auto.view.receive(history);
+    const count=auto.body.querySelector('#gq-span')?.dataset.count;
+    const unchanged=input===auto.body.querySelector('[name=horizon]');
+    const replaced=auto.view.receive({...history,snapshot:series(bars)});
+    auto.view.dispose();
+    const draft=setup(),field=draft.body.querySelector('[name=horizon]');
+    field.value='11';field.dispatchEvent(new Event('input',{bubbles:true}));
+    const edited=draft.view.receive(history);
+    const preserved=field.value==='11'&&!draft.body.querySelector('#gq-span');
+    draft.view.dispose();
+    const closed=setup();closed.view.dispose();
+    return {ready,count,unchanged,replaced,edited,preserved,closed:closed.view.receive(history)};
+  });
+  assert.deepEqual(result,{ready:true,count:'159',unchanged:true,replaced:false,edited:false,preserved:true,closed:false});
+}
 async function verify(width,height,locale,mobile){
   const ctx=await browser.newContext({viewport:{width,height},locale,hasTouch:mobile,isMobile:mobile,deviceScaleFactor:1});
   const page=await ctx.newPage();
@@ -59,6 +92,7 @@ async function verify(width,height,locale,mobile){
   }
   try{
     await page.goto(url.href);await login(true);
+    await verifyStudyUpdate(page);report.historyDelivery=true;
     if(mobile)await click('#tv-mobile-tabbar [data-mobile-tab=chart]');
     else{
       // Leave the central loading overlay alone while selecting a different slot.

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {movePage,visiblePages,activatePage,stashPage,pageIndicatorKey} from '../prototype/desk-pages.js';
 import {ledger,units,decimal,instrument,paperBook,ticketCode} from '../prototype/desk-paper.js';
-import {study,average,rsi,parameters,sample,sampleWindow,eventSummary} from '../prototype/desk-study.js';
+import {study,average,rsi,parameters,sample,sampleWindow,eventSummary,canResumeStudy} from '../prototype/desk-study.js';
 import {archiveContext,summarize,screen,runQuant} from '../prototype/desk-quant.js';
 import {shareFor,indices} from '../prototype/cn-market.js';
 
@@ -186,4 +186,16 @@ test('Tushare imports are local, sorted and never splice securities or return cr
     assert.throws(()=>runQuant({...file,rows:[rows[0],{...rows[1],...patch}]}),/IDENTITY/);
   }
   assert.throws(()=>runQuant({...file,source:'tradingview'}),/SOURCE/);
+});
+
+test('canResumeStudy accepts a later bar snapshot only while page scope and asset stay intact',()=>{
+  const cfg={deskStrategy:parameters()},win={assetId:'A',tf:'1m',source:'binance',from:1,through:2,count:2};
+  const base={...context(bars.slice(0,2)),config:cfg,source:'auto',replay:false,window:win};
+  const ready={...base,snapshot:{...base.snapshot,bars}};
+  assert.equal(canResumeStudy(base,ready),true);
+  assert.equal(canResumeStudy(base,base),false);
+  assert.equal(canResumeStudy({...base,asset:null},{...ready,asset:null}),false);
+  for(const diff of [{config:{}},{asset:{id:'B'}},{tf:'5m'},{source:'binance'},{replay:true},{window:null},{snapshot:{...ready.snapshot,bars:[]}}]){
+    assert.equal(canResumeStudy(base,{...ready,...diff}),false);
+  }
 });
